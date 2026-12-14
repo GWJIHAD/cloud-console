@@ -403,6 +403,19 @@ const LS_PROJECTS = 'cc.projects.v1';
 const LS_ACTIVE = 'cc.active.v1';
 const LS_THEME = 'cc.accent.v1';
 
+/* The only Firebase config. It is fixed in this page: no placeholder,
+   no prompt, no localStorage copy and no demo fallback. */
+const firebaseConfig = {
+  apiKey: "AIzaSyB-kpf-8bwiGjHDY8bPs_Dl6MRKqJqxCBA",
+  authDomain: "k24-consol.firebaseapp.com",
+  databaseURL: "https://k24-consol-default-rtdb.firebaseio.com",
+  projectId: "k24-consol",
+  storageBucket: "k24-consol.firebasestorage.app",
+  messagingSenderId: "417249442161",
+  appId: "1:417249442161:web:a0108461ed12aeced91ed0",
+  measurementId: "G-32Z59MGRSL"
+};
+
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function bytes(n){
   if (n === null || n === undefined) return '—';
@@ -450,7 +463,7 @@ function printOk(msg){ print('✔ ' + msg, 'ok'); }
 
 /* --------------------------------- state ---------------------------------- */
 let projects = loadProjects();
-let activeId = localStorage.getItem(LS_ACTIVE) || (projects[0] ? projects[0].id : null);
+let activeId = firebaseConfig.projectId;
 let fb = { app:null, auth:null, db:null, storage:null, cfg:null };
 let user = null;
 let unsubAuth = null;
@@ -464,12 +477,10 @@ let bootedAt = Date.now();
 let cmdCount = 0;
 
 function loadProjects(){
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_PROJECTS) || '[]');
-    return Array.isArray(raw) ? raw.filter(p => p && p.id) : [];
-  } catch(e){ return []; }
+  /* one fixed project, built from firebaseConfig only */
+  return [{ ...firebaseConfig, id: firebaseConfig.projectId }];
 }
-function saveProjects(){ localStorage.setItem(LS_PROJECTS, JSON.stringify(projects)); }
+function saveProjects(){ /* the config is fixed in the page, so nothing is saved */ }
 
 /* -------------------------------- theming --------------------------------- */
 const ACCENTS = {
@@ -821,6 +832,7 @@ function readForm(){
   };
 }
 function fillForm(p){
+  if (!p || !p.projectId) p = firebaseConfig;
   $('f-name').value = p.name || '';
   $('f-apiKey').value = p.apiKey || '';
   $('f-authDomain').value = p.authDomain || '';
@@ -832,23 +844,9 @@ function fillForm(p){
 function resetForm(){ fillForm({}); $('cfg-msg').textContent = ''; }
 
 function saveConfigFromForm(){
-  const c = readForm();
-  if (!c.apiKey || !c.authDomain || !c.projectId || !c.appId){
-    $('cfg-msg').textContent = 'apiKey, authDomain, projectId and appId are required.';
-    $('cfg-msg').style.color = 'var(--bad)';
-    return null;
-  }
-  if (!/^[a-z0-9-]+$/.test(c.projectId)){
-    $('cfg-msg').textContent = 'projectId must look like my-app (lowercase letters, numbers, dashes).';
-    $('cfg-msg').style.color = 'var(--bad)';
-    return null;
-  }
-  const cfg = { ...c, id: c.projectId };
-  if (!cfg.storageBucket) cfg.storageBucket = cfg.projectId + '.appspot.com';
-  const i = projects.findIndex(p => p.id === cfg.id);
-  if (i >= 0) projects[i] = cfg; else projects.push(cfg);
-  saveProjects();
-  $('cfg-msg').textContent = 'Saved ' + cfg.projectId + '.';
+  /* the config is fixed in this page, so the form cannot replace it */
+  const cfg = { ...firebaseConfig, id: firebaseConfig.projectId };
+  $('cfg-msg').textContent = 'The config is fixed in this page: ' + cfg.projectId + '. The form does not change it.';
   $('cfg-msg').style.color = 'var(--ok)';
   return cfg;
 }
