@@ -94,6 +94,7 @@ header.top{
 /* --------------------------------- layout --------------------------------- */
 main{padding:20px 0 64px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:18px;align-items:start}
+.grid > *{min-width:0}
 @media (max-width:940px){ .grid{grid-template-columns:1fr} }
 .panel{
   background:linear-gradient(180deg,rgba(13,26,58,.96),rgba(9,16,42,.96));
@@ -230,6 +231,40 @@ input::placeholder,textarea::placeholder{color:#54678e}
 .pct{font-family:var(--mono);font-size:11px;color:var(--amber);min-width:38px;text-align:right}
 footer{border-top:1px solid var(--line-soft);padding:16px 0 34px;color:var(--ink-3);font-size:11.5px}
 footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+/* --------------------------------- access banner -------------------------- */
+#access-banner{display:none;margin:12px 14px 0;padding:10px 12px;border-radius:9px;border:1px solid var(--line);font-size:12px;line-height:1.5;background:rgba(17,34,70,.5);color:var(--ink-2)}
+#access-banner.on{display:block}
+#access-banner.ok{border-color:rgba(62,207,154,.5);background:rgba(62,207,154,.08);color:#c8f4e4}
+#access-banner.bad{border-color:rgba(200,16,46,.55);background:rgba(109,11,28,.32);color:#ffd4da}
+#access-banner.warn{border-color:rgba(227,176,97,.45);background:rgba(227,176,97,.07);color:#f4e3c4}
+#access-banner .code{display:block;font-family:var(--mono);font-size:11px;margin-top:3px;color:var(--amber);word-break:break-word}
+
+/* ----------------------------------- login -------------------------------- */
+#login{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:
+    radial-gradient(900px 520px at 16% -10%, #142a56 0%, transparent 62%),
+    radial-gradient(700px 420px at 104% 2%, rgba(200,16,46,.24) 0%, transparent 58%),
+    linear-gradient(180deg,#0a1230 0%,#080f26 58%,#060b1c 100%);
+}
+#login.on{display:flex}
+.login-card{
+  width:100%;max-width:420px;padding:26px 20px 22px;border-radius:16px;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(13,26,58,.98),rgba(9,16,42,.98));
+  box-shadow:0 40px 90px -52px #000, inset 0 1px 0 rgba(255,255,255,.05);
+}
+.login-card .lg{display:flex;align-items:center;gap:12px}
+.login-card .lg .logo{width:46px;height:46px;border-radius:12px;font-size:17px}
+.login-card h1{font-size:20px;letter-spacing:.01em;margin-top:14px}
+.login-card .sub{font-size:12.5px;color:var(--ink-3);margin:4px 0 18px;line-height:1.5}
+#login-form .field{margin-bottom:12px}
+#login-form input{font-size:15px;padding:12px;min-height:48px;font-family:var(--sans)}
+.login-actions{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.login-actions .btn{min-height:50px;justify-content:center;font-size:14.5px;width:100%}
+#login-msg{min-height:20px;font-size:12.5px;line-height:1.45;margin:0 0 12px;color:var(--ink-3);word-break:break-word}
+#login-note{font-size:11.5px;color:var(--ink-3);margin-top:14px;line-height:1.55;border-top:1px solid var(--line-soft);padding-top:12px}
+
 @media (max-width:640px){
   .term .term-out{height:52vh}
   .topbar{gap:8px}
@@ -242,6 +277,33 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
 </style>
 </head>
 <body>
+
+<!-- =============================== sign in ================================= -->
+<div id="login" class="on" aria-hidden="false">
+  <div class="login-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="lg"><span class="logo">&gt;_</span><span style="font-weight:700">Cloud <b style="color:var(--crimson-hi)">Console</b></span></div>
+    <h1 id="login-title">Sign in</h1>
+    <p class="sub">Owner: Jahidul hasan Jiyad. Commands run for real on the owner's server.</p>
+    <form id="login-form" autocomplete="on">
+      <div class="field">
+        <label for="li-email">Email</label>
+        <input type="email" id="li-email" placeholder="you@mail.com" autocomplete="username" autocapitalize="off" spellcheck="false" required />
+      </div>
+      <div class="field">
+        <label for="li-pass">Password</label>
+        <input type="password" id="li-pass" placeholder="password" autocomplete="current-password" required />
+      </div>
+      <p id="login-msg">Connecting to Firebase…</p>
+      <div class="login-actions">
+        <button class="btn primary" type="submit" id="login-submit">Sign in</button>
+        <button class="btn ghost" type="button" id="login-guest">Continue as guest</button>
+      </div>
+      <p id="login-guest-note" style="font-size:11.5px;color:var(--ink-3);margin:8px 0 0;line-height:1.5">Guest use opens only when the owner turns on terminal exec for everyone.</p>
+    </form>
+    <p id="login-note">Sign-in uses Firebase Authentication on project <span class="mono">k24-consol</span>. Your password is sent to Firebase, never to this page's host. The admin page is at <a href="admin.html">admin.html</a>.</p>
+  </div>
+</div>
+
 <header class="top">
   <div class="wrap topbar">
     <div class="brand"><span class="logo">&gt;_</span><span>Cloud <b>Console</b></span></div>
@@ -266,6 +328,7 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
           <h2>Terminal</h2>
           <span class="sub" id="term-status">no server connected</span>
         </div>
+        <div id="access-banner" role="status" aria-live="polite"></div>
         <div class="term-out" id="out" tabindex="0" aria-live="polite"></div>
         <div class="prompt-line" id="promptline">
           <span class="ps1" id="ps1"><span class="u">cloud</span>@<span class="h">none</span>:<span class="c">~</span></span>
@@ -346,24 +409,16 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
           <span class="sub" id="cfg-state">not saved</span>
         </div>
         <div class="panel-body">
-          <p class="hint" style="margin:0 0 12px">Add a project config from the Firebase console (Project settings → Your apps → Web app → SDK setup). Saved on this device only.</p>
-          <form id="cfg-form" autocomplete="off">
-            <div class="field"><label for="f-name">Label (optional)</label><input type="text" id="f-name" placeholder="Main project" /></div>
-            <div class="field"><label for="f-apiKey">apiKey *</label><input type="text" id="f-apiKey" placeholder="AIza..." required /></div>
-            <div class="field"><label for="f-authDomain">authDomain *</label><input type="text" id="f-authDomain" placeholder="my-app.firebaseapp.com" required /></div>
-            <div class="field"><label for="f-projectId">projectId *</label><input type="text" id="f-projectId" placeholder="my-app" required /></div>
-            <div class="field"><label for="f-storageBucket">storageBucket</label><input type="text" id="f-storageBucket" placeholder="my-app.appspot.com" /></div>
-            <div class="field"><label for="f-messagingSenderId">messagingSenderId</label><input type="text" id="f-messagingSenderId" placeholder="1234567890" /></div>
-            <div class="field"><label for="f-appId">appId *</label><input type="text" id="f-appId" placeholder="1:1234:web:abcd" required /></div>
-            <div class="row">
-              <button class="btn primary" type="submit">Save &amp; connect</button>
-              <button class="btn ghost" type="button" id="btn-reset-cfg">Clear form</button>
-            </div>
-            <div class="hint" id="cfg-msg" style="margin-top:9px"></div>
-          </form>
-          <hr class="gold-rule" />
-          <div class="hint" style="margin-bottom:8px">Saved projects</div>
-          <div class="list" id="project-list"><div class="empty">No projects saved.</div></div>
+          <p class="hint" style="margin:0 0 12px">The config is fixed inside this page (project <b class="mono">k24-consol</b>). To change the project, edit the const <span class="mono">firebaseConfig</span> in both HTML files.</p>
+          <div class="field"><label for="f-projectId">projectId</label><input type="text" id="f-projectId" readonly /></div>
+          <div class="field"><label for="f-authDomain">authDomain</label><input type="text" id="f-authDomain" readonly /></div>
+          <div class="field"><label for="f-storageBucket">storageBucket</label><input type="text" id="f-storageBucket" readonly /></div>
+          <div class="field"><label for="f-appId">appId</label><input type="text" id="f-appId" readonly /></div>
+          <div class="row">
+            <button class="btn primary" type="button" id="btn-reconnect">Reconnect</button>
+            <button class="btn ghost" type="button" id="btn-test-fs">Test Firestore read</button>
+          </div>
+          <div class="hint" id="cfg-msg" style="margin-top:9px"></div>
         </div>
       </section>
 
@@ -470,6 +525,7 @@ let user = null;
 let unsubAuth = null;
 let unsubAccess = null;
 let access = { allow:false, doc:null };
+let accessErr = null;   // last Firestore error from the settings/terminal listener
 let server = null;          // { url, secret, lastChecked, lastStatus } from settings/server
 let serverState = 'none';   // none | locked | ready | error
 let serverErr = '';
@@ -534,8 +590,15 @@ async function activate(id){
     unsubAuth = onAuthStateChanged(fb.auth, u => {
       user = u || null;
       if (user) touchUser();
+      setLoginReady(true);
       onUserChange();
-    }, err => printErr('Auth listener failed: ' + authMsg(err)));
+      applyLoginState();
+    }, err => {
+      setLoginReady(true);
+      printErr('Auth listener failed: ' + authMsg(err));
+      $('login-msg').textContent = 'Auth failed: ' + authMsg(err);
+      applyLoginState();
+    });
 
     watchAccess();
     renderBadges();
@@ -544,6 +607,9 @@ async function activate(id){
   } catch(e){
     printErr('Could not initialise Firebase for "' + cfg.projectId + '": ' + (e.message || e));
     print('Check the apiKey, authDomain and appId in the Firebase console.', 'dim');
+    setLoginReady(true);
+    $('login-msg').textContent = 'Firebase did not start: ' + (e.message || e);
+    $('login-msg').style.color = 'var(--bad)';
   }
 }
 
@@ -551,12 +617,15 @@ async function watchAccess(){
   if (!fb.db) return;
   unsubAccess = onSnapshot(doc(fb.db, 'settings', 'terminal'), snap => {
     access.doc = snap.exists() ? snap.data() : null;
+    accessErr = null;
     evaluateAccess();
     renderBadges();
     notifyAccessChange();
+    updateGuestButton();
     loadServer();
   }, err => {
     access.doc = null;
+    accessErr = err;
     evaluateAccess();
     renderBadges();
     renderServer();
@@ -565,8 +634,72 @@ async function watchAccess(){
     } else {
       printErr('Access check failed: ' + fbErr(err));
     }
+    updateGuestButton();
   });
 }
+
+/* ------------------------------ sign-in screen ----------------------------- */
+let guestMode = (function(){ try { return sessionStorage.getItem('cc.guest') === '1'; } catch(e){ return false; } })();
+
+function setLoginReady(ok){
+  $('li-email').disabled = !ok;
+  $('li-pass').disabled = !ok;
+  $('login-submit').disabled = !ok;
+  $('login-msg').textContent = ok ? '' : 'Connecting to Firebase…';
+  $('login-msg').style.color = 'var(--ink-3)';
+}
+
+function updateGuestButton(){
+  const btn = $('login-guest');
+  if (!btn) return;
+  const open = !!(access.doc && access.doc.globalEnabled === true);
+  btn.disabled = !open;
+  $('login-guest-note').textContent = open
+    ? 'The owner opened the terminal for everyone. You can use it without an account.'
+    : 'Guest use is off. The owner must turn on "Terminal exec for everyone" in admin.html, or you sign in.';
+}
+
+function applyLoginState(){
+  const show = !user && !guestMode;
+  const box = $('login');
+  box.classList.toggle('on', show);
+  box.setAttribute('aria-hidden', show ? 'false' : 'true');
+  document.body.style.overflow = show ? 'hidden' : '';
+  if (show) updateGuestButton();
+}
+
+function leaveGuest(){
+  guestMode = false;
+  try { sessionStorage.removeItem('cc.guest'); } catch(e){}
+}
+
+$('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('login-msg');
+  const btn = $('login-submit');
+  if (!fb.auth){ msg.textContent = 'Firebase is not ready yet. Wait a moment, then try again.'; msg.style.color = 'var(--bad)'; return; }
+  msg.style.color = 'var(--ink-3)';
+  msg.textContent = 'Signing in…';
+  btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(fb.auth, $('li-email').value.trim(), $('li-pass').value);
+    msg.textContent = '';
+    $('li-pass').value = '';
+  } catch(err){
+    msg.textContent = authMsg(err) + (err && err.code ? ' [' + err.code + ']' : '');
+    msg.style.color = 'var(--bad)';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('login-guest').addEventListener('click', () => {
+  guestMode = true;
+  try { sessionStorage.setItem('cc.guest', '1'); } catch(e){}
+  applyLoginState();
+  focusCmd();
+  print('Continuing as guest. Type whoami or access to see your state.', 'dim');
+});
 let lastAccessKey = '';
 function notifyAccessChange(){
   const key = accessKey();
@@ -657,24 +790,20 @@ function onUserChange(){
     notifyAccessChange();
   } else if (hadUser){
     print('Signed out.', 'dim');
+    leaveGuest();
     server = null;
     serverState = 'none';
     renderServer();
     loadServerFiles();
   }
   hadUser = !!user;
+  applyLoginState();
 }
 let hadUser = false;
 
 /* ------------------------------ server settings ---------------------------- */
 async function loadServer(){
   if (!fb.db) { server = null; serverState = 'none'; renderServer(); return; }
-  if (!user){
-    server = null;
-    serverState = serverErr ? 'error' : 'none';
-    renderServer();
-    return;
-  }
   if (!access.allow){
     server = null;
     serverState = 'locked';
@@ -696,7 +825,12 @@ async function loadServer(){
   } catch(e){
     server = null;
     serverState = 'error';
-    serverErr = fbErr(e);
+    serverErr = fbErr(e) + (e && e.code ? ' [' + e.code + ']' : '');
+    if (e && e.code === 'permission-denied'){
+      serverErr += user
+        ? ' The rules deny a signed-in user. Allow read on settings/server.'
+        : ' You are a guest. Sign in, or allow public read on settings/server.';
+    }
   }
   renderServer();
   loadServerFiles();
@@ -738,8 +872,8 @@ function renderServer(){
     st.textContent = 'no project';
     box.innerHTML = '<div class="empty">Connect a Firebase project first.</div>';
   } else if (!user){
-    st.textContent = 'sign in';
-    box.innerHTML = '<div class="notice">Sign in above to run commands. The server key is only readable by signed-in users.</div>';
+    st.textContent = 'no access';
+    box.innerHTML = '<div class="notice">The server is not readable for a guest. Sign in, or let the Firestore rules allow public read on settings/server.</div>';
   } else {
     st.textContent = 'not set';
     box.innerHTML = '<div class="notice">The admin has not set a server yet. Ask the owner to fill "My Server" in admin.html.</div>';
@@ -794,73 +928,40 @@ function renderBadges(){
   cmdEl.placeholder = key === 'LOCKED' ? 'terminal locked — type help or access'
     : !server ? 'no server — type help'
     : 'type a command and press Enter';
+  renderAccessBanner(key);
   renderServer();
+}
+
+/* The banner is the large, always-visible result line. */
+function renderAccessBanner(key){
+  const el = $('access-banner');
+  if (!el) return;
+  if (!fb.cfg){ el.className = 'on warn'; el.innerHTML = 'No Firebase project connected.'; return; }
+  if (key === 'OPEN' || key === 'RESTRICTED'){
+    el.className = 'on ok';
+    el.innerHTML = key === 'OPEN'
+      ? 'Terminal exec is <b>OPEN</b> for everyone. Commands run on the owner’s server.'
+      : 'Terminal exec is <b>RESTRICTED</b>: your account is on the allow-list.';
+    return;
+  }
+  if (key === 'LOCKED'){
+    el.className = 'on bad';
+    el.innerHTML = 'Terminal exec is <b>LOCKED</b>.' + (access.doc
+      ? ' The owner has not opened it and your account is not on the list.'
+      : ' This page cannot read settings/terminal. The Firestore rules must allow read on settings/terminal.');
+    return;
+  }
+  el.className = 'on warn';
+  el.innerHTML = 'Access state is not known yet.';
 }
 
 /* ------------------------------ project panel ----------------------------- */
 function renderProjects(){
-  const box = $('project-list');
-  if (!projects.length){ box.innerHTML = '<div class="empty">No projects saved.</div>'; $('cfg-state').textContent = 'not saved'; return; }
   $('cfg-state').textContent = fb.cfg ? 'connected' : 'not connected';
-  box.innerHTML = '';
-  projects.forEach(p => {
-    const active = fb.cfg && fb.cfg.id === p.id;
-    const row = document.createElement('div');
-    row.className = 'item' + (active ? ' active' : '');
-    row.innerHTML =
-      '<div class="meta"><b>' + esc(p.name || p.projectId) + '</b>' +
-      '<span>' + esc(p.projectId) + '</span></div>' +
-      (active ? '<span class="tag on">active</span>' : '<button class="btn sm ghost" data-activate="' + esc(p.id) + '">Use</button>') +
-      '<button class="btn sm danger" data-remove="' + esc(p.id) + '" title="Remove from this device">✕</button>';
-    box.appendChild(row);
-  });
-  box.querySelectorAll('[data-activate]').forEach(b => b.onclick = async () => {
-    await activate(b.dataset.activate);
-    printOk('Active project: ' + (fb.cfg ? fb.cfg.projectId : '?'));
-  });
-  box.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => removeProject(b.dataset.remove));
-}
-
-function readForm(){
-  return {
-    name: $('f-name').value.trim(),
-    apiKey: $('f-apiKey').value.trim(),
-    authDomain: $('f-authDomain').value.trim(),
-    projectId: $('f-projectId').value.trim(),
-    storageBucket: $('f-storageBucket').value.trim(),
-    messagingSenderId: $('f-messagingSenderId').value.trim(),
-    appId: $('f-appId').value.trim()
-  };
-}
-function fillForm(p){
-  if (!p || !p.projectId) p = firebaseConfig;
-  $('f-name').value = p.name || '';
-  $('f-apiKey').value = p.apiKey || '';
-  $('f-authDomain').value = p.authDomain || '';
-  $('f-projectId').value = p.projectId || '';
-  $('f-storageBucket').value = p.storageBucket || '';
-  $('f-messagingSenderId').value = p.messagingSenderId || '';
-  $('f-appId').value = p.appId || '';
-}
-function resetForm(){ fillForm({}); $('cfg-msg').textContent = ''; }
-
-function saveConfigFromForm(){
-  /* the config is fixed in this page, so the form cannot replace it */
-  const cfg = { ...firebaseConfig, id: firebaseConfig.projectId };
-  $('cfg-msg').textContent = 'The config is fixed in this page: ' + cfg.projectId + '. The form does not change it.';
-  $('cfg-msg').style.color = 'var(--ok)';
-  return cfg;
-}
-
-function removeProject(id){
-  projects = projects.filter(p => p.id !== id);
-  saveProjects();
-  if (activeId === id){
-    activeId = projects[0] ? projects[0].id : null;
-    if (activeId){ localStorage.setItem(LS_ACTIVE, activeId); activate(activeId); }
-    else { localStorage.removeItem(LS_ACTIVE); location.reload(); }
-  }
-  renderProjects();
+  $('f-projectId').value = firebaseConfig.projectId;
+  $('f-authDomain').value = firebaseConfig.authDomain;
+  $('f-storageBucket').value = firebaseConfig.storageBucket;
+  $('f-appId').value = firebaseConfig.appId;
 }
 
 /* ================================ commands ================================ */
@@ -872,7 +973,7 @@ and runs there as a real shell command in your own folder.
   help                      this list
   clear  (Ctrl+L)           clear the screen
   theme [oxblood|crimson|ember]
-  config list | add | switch &lt;id&gt; | reload | remove &lt;id&gt;
+  config list | reload | switch &lt;id&gt;
   login &lt;email&gt; &lt;password&gt;   Firebase Auth email + password
   logout                    end the session
   whoami                    current user and uid
@@ -888,7 +989,7 @@ and runs there as a real shell command in your own folder.
   code are printed. Nothing is faked.
 `;
 
-const FREE = new Set(['help','?','man','clear','cls','theme','config','login','logout','whoami','who','access']);
+const FREE = new Set(['help','?','man','clear','cls','theme','config','login','logout','whoami','who','access','upload','files']);
 
 async function exec(raw){
   const input = raw.trim();
@@ -923,6 +1024,7 @@ async function exec(raw){
       case 'logout':
         if (!fb.auth) return printErr('No Firebase project connected. Use: config add');
         if (!user) return print('You are not signed in.', 'dim');
+        leaveGuest();
         await signOut(fb.auth);
         return printOk('Signed out.');
       case 'whoami':
@@ -975,26 +1077,7 @@ async function cmdConfig(args){
     return;
   }
   if (sub === 'add'){
-    const json = args.slice(1).join(' ');
-    if (json){
-      let cfg;
-      try { cfg = JSON.parse(json); } catch(e){ return printErr('Bad JSON: ' + e.message); }
-      const need = ['apiKey','authDomain','projectId','appId'];
-      const miss = need.filter(k => !cfg[k]);
-      if (miss.length) return printErr('Missing fields: ' + miss.join(', '));
-      cfg.id = cfg.projectId;
-      cfg.storageBucket = cfg.storageBucket || cfg.projectId + '.appspot.com';
-      const i = projects.findIndex(p => p.id === cfg.id);
-      if (i >= 0) projects[i] = cfg; else projects.push(cfg);
-      saveProjects();
-      renderProjects();
-      await activate(cfg.id);
-      return printOk('Saved and connected: ' + cfg.projectId);
-    }
-    fillForm({});
-    $('f-apiKey').focus();
-    $('cfg-form').scrollIntoView({ behavior:'smooth', block:'center' });
-    return print('Fill the form on the right, then press Save & connect. Or: config add {"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}', 'dim');
+    return print('This build has one fixed project: ' + firebaseConfig.projectId + '. To use another project, edit the const firebaseConfig in index.html and admin.html.', 'warn');
   }
   if (sub === 'switch'){
     const key = args[1];
@@ -1011,12 +1094,7 @@ async function cmdConfig(args){
     return printOk('Reloaded ' + fb.cfg.projectId + '.');
   }
   if (sub === 'remove' || sub === 'rm'){
-    const key = args[1];
-    if (!key) return printErr('Use: config remove <projectId>');
-    const p = projects.find(x => x.id === key);
-    if (!p) return printErr('No saved project "' + key + '".');
-    removeProject(p.id);
-    return printOk('Removed ' + p.projectId + ' from this device.');
+    return printErr('The project is fixed in this page and cannot be removed.');
   }
   printErr('Unknown config subcommand "' + sub + '". Use: list, add, switch, reload, remove');
 }
@@ -1050,7 +1128,14 @@ function cmdWho(){
 function cmdAccess(){
   const d = access.doc;
   if (!fb.cfg) return printErr('Connect a Firebase project first. Use: config add');
-  if (!d) return print('No settings/terminal document yet. The owner must create it from admin.html. Locked until then.', 'warn');
+  if (!d){
+    if (accessErr){
+      printErr('Cannot read settings/terminal: ' + fbErr(accessErr) + ' [' + (accessErr.code || 'no-code') + ']');
+      print('The Firestore rules must allow read on settings/terminal. See the rules block in the answer.', 'dim');
+      return;
+    }
+    return print('No settings/terminal document yet. The owner must create it from admin.html. Locked until then.', 'warn');
+  }
   printHTML('<div class="hl">Terminal access</div>', '');
   printKV('globalEnabled', String(d.globalEnabled === true));
   printKV('you', user ? (user.email || user.uid) : 'anonymous (no account)');
@@ -1066,7 +1151,6 @@ function cmdAccess(){
 async function runOnServer(command){
   if (!fb.cfg) return printErr('No Firebase project connected. Use: config add');
   if (!access.allow) return printErr('Command rejected: terminal exec is LOCKED.');
-  if (!user) return printErr('Sign in first — the server key is only readable by signed-in users. Use: login <email> <password>');
   if (serverState === 'locked') return printErr('server not connected — your account cannot read the server settings.');
   if (serverState === 'error') return printErr('server settings unavailable: ' + serverErr);
   if (!server || !server.url) return printErr('server not connected — ask the admin to set the server URL');
@@ -1192,7 +1276,9 @@ async function cmdFiles(){
     }
   } catch(e){
     line.remove();
-    printErr('files failed: ' + fbErr(e));
+    printErr('files failed: ' + fbErr(e) + ' [' + (e.code || 'no-code') + ']');
+    if (e.code === 'storage/unknown') print('Firebase Storage may not be set up in this project yet. Open Firebase console → Storage → Get started, then try again.', 'dim');
+    if (e.code === 'storage/unauthorized') print('Storage rules must allow read on uploads/<uid>/** for the signed-in user.', 'dim');
   }
 }
 
@@ -1342,16 +1428,30 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 
 /* ------------------------------ panel wiring ------------------------------ */
-$('cfg-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const cfg = saveConfigFromForm();
-  if (!cfg) return;
-  renderProjects();
-  await activate(cfg.id);
-  printOk('Connected to ' + cfg.projectId + '.');
-  print('If you see permission errors, paste the security rules from the setup notes.', 'dim');
+$('btn-reconnect').addEventListener('click', async () => {
+  $('cfg-msg').textContent = 'Reconnecting…';
+  $('cfg-msg').style.color = 'var(--ink-3)';
+  await activate(firebaseConfig.projectId);
+  $('cfg-msg').textContent = 'Reconnected to ' + firebaseConfig.projectId + '.';
+  $('cfg-msg').style.color = 'var(--ok)';
 });
-$('btn-reset-cfg').addEventListener('click', resetForm);
+$('btn-test-fs').addEventListener('click', async () => {
+  if (!fb.db){ $('cfg-msg').textContent = 'No Firebase connection.'; $('cfg-msg').style.color = 'var(--bad)'; return; }
+  const btn = $('btn-test-fs');
+  btn.disabled = true;
+  try {
+    const snap = await getDoc(doc(fb.db, 'settings', 'terminal'));
+    const d = snap.exists() ? snap.data() : null;
+    const line = d ? 'globalEnabled=' + String(d.globalEnabled === true) : 'settings/terminal does not exist yet';
+    $('cfg-msg').textContent = 'Firestore read OK: ' + line;
+    $('cfg-msg').style.color = 'var(--ok)';
+    print('Firestore read OK on settings/terminal: ' + line, 'ok');
+  } catch(e){
+    $('cfg-msg').textContent = 'Firestore read failed: ' + fbErr(e);
+    $('cfg-msg').style.color = 'var(--bad)';
+    printErr('Firestore read failed: ' + fbErr(e) + ' [' + (e.code || 'no-code') + ']');
+  } finally { btn.disabled = false; }
+});
 $('btn-refresh-files').addEventListener('click', refreshFiles);
 $('btn-srv-refresh').addEventListener('click', loadServerFiles);
 $('btn-srv-up').addEventListener('click', () => { srvPath = parentPath(srvPath); loadServerFiles(); });
@@ -1359,6 +1459,7 @@ $('btn-theme').addEventListener('click', cycleAccent);
 
 /* ---------------------------------- boot ---------------------------------- */
 (async function boot(){
+  setLoginReady(false);
   applyAccent(localStorage.getItem(LS_THEME) || 'oxblood');
   printHTML('<div class="hl">Cloud Console</div>', '');
   print('Browser terminal for your own server. Owner: Jahidul hasan Jiyad.', 'dim');

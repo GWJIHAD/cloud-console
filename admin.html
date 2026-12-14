@@ -120,6 +120,40 @@ main{padding:20px 0 64px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:620px){ .grid2{grid-template-columns:1fr} }
 
+/* ---------------------------------- tabs ---------------------------------- */
+.tabbar{
+  display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:5px;margin-top:14px;
+  border:1px solid var(--line);border-radius:11px;background:rgba(9,16,42,.82);
+  position:sticky;top:58px;z-index:20;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;box-shadow:0 14px 30px -26px #000;
+}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink-2);
+  background:transparent;border:1px solid transparent;border-radius:8px;
+  padding:9px 13px;min-height:40px;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:6px;transition:.15s ease;
+}
+.tab:hover{color:var(--ink);background:rgba(43,76,138,.22)}
+.tab[aria-selected="true"]{
+  color:#ffe0e5;background:linear-gradient(180deg,var(--crimson),var(--oxblood));
+  border-color:rgba(227,176,97,.5);box-shadow:0 10px 22px -16px rgba(200,16,46,.95);
+}
+.tab .n{font-family:var(--mono);font-size:10.5px;color:var(--amber)}
+.tab[aria-selected="true"] .n{color:#ffe6bd}
+.tabpanel{display:none;margin-top:16px}
+.tabpanel.on{display:block}
+.tabpanel > .panel + .panel{margin-top:16px}
+
+/* --------------------------------- banner --------------------------------- */
+.banner{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(17,34,70,.6);font-size:12.5px;line-height:1.55}
+.banner.on{display:block}
+.banner.ok{border-color:rgba(62,207,154,.55);background:rgba(62,207,154,.09);color:#d6f7ec}
+.banner.bad{border-color:rgba(200,16,46,.62);background:rgba(109,11,28,.38);color:#ffd6dc}
+.banner.warn{border-color:rgba(227,176,97,.5);background:rgba(227,176,97,.08);color:#f6e6c7}
+.banner b{display:block;font-size:13px;margin-bottom:3px}
+.banner .code{display:block;font-family:var(--mono);font-size:11.5px;margin-top:4px;color:var(--amber);word-break:break-word}
+
 /* ---------------------------------- forms --------------------------------- */
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
 .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-family:var(--mono)}
@@ -208,6 +242,8 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
   .topbar{gap:8px}.brand{font-size:14px}.panel-body{padding:12px}
   .stats{grid-template-columns:1fr 1fr}
   pre.code{font-size:11px}
+  .tabbar{top:52px}
+  .tab{padding:10px 12px;font-size:12px}
 }
 </style>
 </head>
@@ -237,193 +273,221 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
     </div>
   </section>
 
-  <div id="admin-note" class="notice bad" style="margin-top:14px;display:none"></div>
+  <div id="admin-banner" class="banner" role="status" aria-live="polite"></div>
 
-  <div class="grid" style="margin-top:16px">
-    <div class="locked-zone" id="zone-left">
-      <!-- =============================== my server ============================== -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2>My Server</h2>
-          <span class="sub" id="srv-state">not set</span>
-        </div>
-        <div class="panel-body">
-          <div class="grid2">
-            <div class="field"><label for="srv-url">API base URL</label><input type="text" id="srv-url" placeholder="https://my-host:3000" data-needs-admin /></div>
-            <div class="field"><label for="srv-secret">Secret key</label><input type="password" id="srv-secret" placeholder="the same value as CONSOLE_SECRET" data-needs-admin /></div>
-          </div>
-          <div class="row">
-            <button class="btn primary" id="btn-srv-save" data-needs-admin>Save</button>
-            <button class="btn" id="btn-srv-test" data-needs-admin>Test connection</button>
-            <button class="btn ghost" id="btn-srv-clear" data-needs-admin>Clear</button>
-          </div>
-          <div class="hint" id="srv-msg" style="margin-top:9px"></div>
-          <div class="hint" id="srv-last" style="margin-top:6px"></div>
+  <nav class="tabbar" id="tabbar" role="tablist" aria-label="Admin sections">
+    <button class="tab" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button class="tab" role="tab" data-tab="server" aria-selected="false">Server</button>
+    <button class="tab" role="tab" data-tab="access" aria-selected="false">Access <span class="n" id="tab-n-access"></span></button>
+    <button class="tab" role="tab" data-tab="firebase" aria-selected="false">Firebase</button>
+    <button class="tab" role="tab" data-tab="users" aria-selected="false">Users <span class="n" id="tab-n-users"></span></button>
+    <button class="tab" role="tab" data-tab="files" aria-selected="false">Files <span class="n" id="tab-n-files"></span></button>
+    <button class="tab" role="tab" data-tab="telegram" aria-selected="false">Telegram</button>
+  </nav>
 
-          <hr class="gold-rule" />
-          <div class="notice">
-            Your console runs real commands on your own server. Start the script below with
-            <span class="mono">CONSOLE_SECRET=your-secret node server.js</span>.
-            The page sends the secret in the <span class="mono">X-Console-Secret</span> header.
-            Allowed signed-in users can read this secret from Firestore, so rotate it any time by
-            changing the env variable and saving a new value here.
-          </div>
+  <!-- ================================ overview =============================== -->
+  <div class="tabpanel on" id="tab-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Overview</h2>
+        <span class="sub" id="ov-state">—</span>
+      </div>
+      <div class="panel-body">
+        <div class="stats">
+          <div class="stat"><div class="n" id="st-users">0</div><div class="l">Users seen</div></div>
+          <div class="stat"><div class="n" id="st-files">0</div><div class="l">Cloud files</div></div>
+          <div class="stat"><div class="n" id="st-access" style="font-size:13px">—</div><div class="l">Terminal exec</div></div>
+          <div class="stat"><div class="n" id="st-conn" style="font-size:13px">—</div><div class="l">Server</div></div>
+        </div>
+        <hr class="gold-rule" />
+        <div id="ov-detail"><div class="empty">Sign in to see details.</div></div>
+      </div>
+    </section>
+  </div>
 
-          <div class="script-box">
-            <div class="script-head">
-              <span class="hint">Reference server script (copy it to your machine as <span class="mono">server.js</span>)</span>
-              <button class="btn sm" id="btn-script-copy">Copy script</button>
-            </div>
-            <pre class="code" id="server-script"></pre>
-          </div>
-          <p class="hint" style="margin:10px 0 0">
-            Steps: save <span class="mono">server.js</span> → <span class="mono">npm i express</span> →
-            <span class="mono">CONSOLE_SECRET=your-secret PORT=3000 ALLOW_ORIGIN=https://your-site.vercel.app node server.js</span> →
-            put the public URL here and press Test connection. Keep the port open, or put the server behind a reverse proxy with https.
-          </p>
+  <!-- ================================= server ================================ -->
+  <div class="tabpanel" id="tab-server" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>My Server</h2>
+        <span class="sub" id="srv-state">not set</span>
+      </div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label for="srv-url">API base URL</label><input type="text" id="srv-url" placeholder="https://my-host:3000" data-needs-admin /></div>
+          <div class="field"><label for="srv-secret">Secret key</label><input type="password" id="srv-secret" placeholder="the same value as CONSOLE_SECRET" data-needs-admin /></div>
         </div>
-      </section>
+        <div class="row">
+          <button class="btn primary" id="btn-srv-save" data-needs-admin>Save</button>
+          <button class="btn" id="btn-srv-test" data-needs-admin>Test connection</button>
+          <button class="btn ghost" id="btn-srv-clear" data-needs-admin>Clear saved server</button>
+        </div>
+        <div class="hint" id="srv-msg" style="margin-top:9px"></div>
+        <div class="hint" id="srv-last" style="margin-top:6px"></div>
 
-      <!-- ============================ project manager =========================== -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Firebase projects</h2>
-          <span class="sub" id="proj-state">0 saved</span>
+        <hr class="gold-rule" />
+        <div class="notice">
+          Your console runs real commands on your own server. Start the script below with
+          <span class="mono">CONSOLE_SECRET=your-secret node server.js</span>.
+          The page sends the secret in the <span class="mono">X-Console-Secret</span> header.
+          Rotate it any time by changing the env variable and saving a new value here.
         </div>
-        <div class="panel-body">
-          <form id="proj-form" autocomplete="off">
-            <div class="grid2">
-              <div class="field"><label for="f-name">Label</label><input type="text" id="f-name" placeholder="Main project" /></div>
-              <div class="field"><label for="f-projectId">projectId *</label><input type="text" id="f-projectId" placeholder="my-app" required data-needs-admin /></div>
-              <div class="field"><label for="f-apiKey">apiKey *</label><input type="text" id="f-apiKey" placeholder="AIza..." required data-needs-admin /></div>
-              <div class="field"><label for="f-authDomain">authDomain *</label><input type="text" id="f-authDomain" placeholder="my-app.firebaseapp.com" required data-needs-admin /></div>
-              <div class="field"><label for="f-storageBucket">storageBucket</label><input type="text" id="f-storageBucket" placeholder="my-app.appspot.com" /></div>
-              <div class="field"><label for="f-messagingSenderId">messagingSenderId</label><input type="text" id="f-messagingSenderId" placeholder="1234567890" /></div>
-              <div class="field" style="grid-column:1/-1"><label for="f-appId">appId *</label><input type="text" id="f-appId" placeholder="1:1234:web:abcd" required data-needs-admin /></div>
-            </div>
-            <div class="row">
-              <button class="btn primary" type="submit" data-needs-admin>Save &amp; connect</button>
-              <button class="btn ghost" type="button" id="btn-reset-proj">Clear form</button>
-            </div>
-            <div class="hint" id="proj-msg" style="margin-top:9px"></div>
-          </form>
-          <hr class="gold-rule" />
-          <div class="list" id="proj-list"><div class="empty">No projects saved.</div></div>
-        </div>
-      </section>
 
-      <!-- ============================= terminal access ========================== -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Terminal access</h2>
-          <span class="sub" id="access-state">not loaded</span>
-        </div>
-        <div class="panel-body">
-          <div class="switchbox">
-            <label class="switch">
-              <input type="checkbox" id="tgl-global" data-needs-admin aria-label="Terminal exec for everyone" />
-              <span class="track"></span><span class="knob"></span>
-            </label>
-            <div class="txt">
-              <b>Terminal exec for everyone</b>
-              <span id="tgl-note">When off, only the allow-lists below can run commands.</span>
-            </div>
+        <div class="script-box">
+          <div class="script-head">
+            <span class="hint">Reference server script (copy it to your machine as <span class="mono">server.js</span>)</span>
+            <button class="btn sm" id="btn-script-copy">Copy script</button>
           </div>
-          <p class="hint" style="margin:8px 0 0">Users must be signed in to read the server key, even when exec is open to everyone.</p>
+          <pre class="code" id="server-script"></pre>
+        </div>
+        <p class="hint" style="margin:10px 0 0">
+          Steps: save <span class="mono">server.js</span> → <span class="mono">npm i express</span> →
+          <span class="mono">CONSOLE_SECRET=your-secret PORT=3000 ALLOW_ORIGIN=https://your-site.vercel.app node server.js</span> →
+          put the public URL here and press Test connection.
+        </p>
+      </div>
+    </section>
+  </div>
 
-          <div class="grid2" style="margin-top:12px">
-            <div>
-              <div class="field"><label for="add-uid">Add allowed uid</label><input type="text" id="add-uid" placeholder="firebase uid" data-needs-admin /></div>
-              <button class="btn sm" id="btn-add-uid" data-needs-admin>Add uid</button>
-              <div class="list" id="uid-list" style="margin-top:9px"><div class="empty">No allowed uids.</div></div>
-            </div>
-            <div>
-              <div class="field"><label for="add-email">Add allowed email</label><input type="text" id="add-email" placeholder="name@mail.com" data-needs-admin /></div>
-              <button class="btn sm" id="btn-add-email" data-needs-admin>Add email</button>
-              <div class="list" id="email-list" style="margin-top:9px"><div class="empty">No allowed emails.</div></div>
-            </div>
+  <!-- ================================= access ================================ -->
+  <div class="tabpanel" id="tab-access" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Terminal access</h2>
+        <span class="sub" id="access-state">not loaded</span>
+      </div>
+      <div class="panel-body">
+        <div class="switchbox">
+          <label class="switch">
+            <input type="checkbox" id="tgl-global" data-needs-admin aria-label="Terminal exec for everyone" />
+            <span class="track"></span><span class="knob"></span>
+          </label>
+          <div class="txt">
+            <b>Terminal exec for everyone</b>
+            <span id="tgl-note">When off, only the allow-lists below can run commands.</span>
           </div>
+        </div>
+        <p class="hint" style="margin:8px 0 0">Anyone who opens the console can run commands when this is on. Visitors need Firestore read access to <span class="mono">settings/terminal</span> and <span class="mono">settings/server</span>.</p>
 
-          <hr class="gold-rule" />
-          <div class="row" style="justify-content:space-between;margin-bottom:8px">
-            <span class="hint">Recently seen users</span>
-            <button class="btn sm ghost" id="btn-refresh-users">Refresh</button>
+        <div class="grid2" style="margin-top:12px">
+          <div>
+            <div class="field"><label for="add-uid">Add allowed uid</label><input type="text" id="add-uid" placeholder="firebase uid" data-needs-admin /></div>
+            <button class="btn sm" id="btn-add-uid" data-needs-admin>Add uid</button>
+            <div class="list" id="uid-list" style="margin-top:9px"><div class="empty">No allowed uids.</div></div>
           </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Email</th><th>uid</th><th>Last seen</th><th></th></tr></thead>
-              <tbody id="users-body"><tr><td colspan="4" class="empty">No users yet.</td></tr></tbody>
-            </table>
+          <div>
+            <div class="field"><label for="add-email">Add allowed email</label><input type="text" id="add-email" placeholder="name@mail.com" data-needs-admin /></div>
+            <button class="btn sm" id="btn-add-email" data-needs-admin>Add email</button>
+            <div class="list" id="email-list" style="margin-top:9px"><div class="empty">No allowed emails.</div></div>
           </div>
         </div>
-      </section>
 
-      <!-- ============================== file manager ============================ -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Cloud files</h2>
-          <span class="sub" id="files-state">not loaded</span>
-        </div>
-        <div class="panel-body">
-          <div class="row" style="justify-content:space-between;margin-bottom:10px">
-            <span class="hint">Uploads in Firebase Storage under <span class="mono">uploads/</span>. Files on your server are managed in the console page.</span>
-            <button class="btn sm ghost" id="btn-refresh-files">Refresh</button>
-          </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>File</th><th>Size</th><th></th></tr></thead>
-              <tbody id="files-body"><tr><td colspan="3" class="empty">No files loaded.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </div>
+        <hr class="gold-rule" />
+        <div class="hint" id="access-raw"></div>
+      </div>
+    </section>
+  </div>
 
-    <div class="locked-zone" id="zone-right">
-      <!-- =============================== overview =============================== -->
-      <section class="panel">
-        <div class="panel-head"><h2>Overview</h2></div>
-        <div class="panel-body">
-          <div class="stats">
-            <div class="stat"><div class="n" id="st-users">0</div><div class="l">Users seen</div></div>
-            <div class="stat"><div class="n" id="st-files">0</div><div class="l">Cloud files</div></div>
-            <div class="stat"><div class="n" id="st-projects">0</div><div class="l">Saved projects</div></div>
-            <div class="stat"><div class="n" id="st-conn" style="font-size:13px">—</div><div class="l">Server</div></div>
-          </div>
-          <hr class="gold-rule" />
-          <div id="ov-detail"><div class="empty">Sign in to see details.</div></div>
+  <!-- ================================ firebase =============================== -->
+  <div class="tabpanel" id="tab-firebase" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Firebase project</h2>
+        <span class="sub" id="proj-state">0 saved</span>
+      </div>
+      <div class="panel-body">
+        <div class="notice" style="margin-bottom:12px">
+          The config is fixed inside <span class="mono">admin.html</span> and <span class="mono">index.html</span>.
+          The fields are read-only on purpose: change the const <span class="mono">firebaseConfig</span> in both files to use another project.
         </div>
-      </section>
+        <div class="grid2">
+          <div class="field"><label for="f-projectId">projectId</label><input type="text" id="f-projectId" readonly /></div>
+          <div class="field"><label for="f-authDomain">authDomain</label><input type="text" id="f-authDomain" readonly /></div>
+          <div class="field"><label for="f-storageBucket">storageBucket</label><input type="text" id="f-storageBucket" readonly /></div>
+          <div class="field"><label for="f-messagingSenderId">messagingSenderId</label><input type="text" id="f-messagingSenderId" readonly /></div>
+          <div class="field" style="grid-column:1/-1"><label for="f-appId">appId</label><input type="text" id="f-appId" readonly /></div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btn-reconnect">Reconnect</button>
+          <button class="btn" id="btn-test-fs">Test Firestore read</button>
+        </div>
+        <div class="hint" id="proj-msg" style="margin-top:9px"></div>
+      </div>
+    </section>
+  </div>
 
-      <!-- =============================== telegram =============================== -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Telegram bot</h2>
-          <span class="sub" id="tg-state">off</span>
+  <!-- ================================= users ================================= -->
+  <div class="tabpanel" id="tab-users" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent users</h2>
+        <span class="sub" id="users-state">not loaded</span>
+      </div>
+      <div class="panel-body">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <span class="hint">Users who opened the console. Press Allow to add a uid to the allow-list.</span>
+          <button class="btn sm ghost" id="btn-refresh-users">Refresh</button>
         </div>
-        <div class="panel-body">
-          <div class="notice" style="margin-bottom:12px">
-            The 24/7 bot runs on your server, not in this page. This page only saves the token and chat id
-            to <span class="mono">settings/telegram</span>. Your server reads them and sends the messages.
-            A browser page cannot stay online all day.
-          </div>
-          <div class="field"><label for="tg-token">Bot token</label><input type="password" id="tg-token" placeholder="123456:ABC-DEF..." data-needs-admin /></div>
-          <div class="field"><label for="tg-chat">Chat id / owner user id</label><input type="text" id="tg-chat" placeholder="123456789" data-needs-admin /></div>
-          <div class="switchbox" style="margin-bottom:12px">
-            <label class="switch">
-              <input type="checkbox" id="tg-enabled" data-needs-admin aria-label="Telegram bot enabled" />
-              <span class="track"></span><span class="knob"></span>
-            </label>
-            <div class="txt"><b>Bot enabled</b><span>Saved flag for your server. Nothing runs in the browser.</span></div>
-          </div>
-          <div class="field"><label for="tg-message">Startup message</label><textarea id="tg-message" placeholder="Cloud Console is online." data-needs-admin></textarea></div>
-          <div class="row">
-            <button class="btn primary" id="btn-tg-save" data-needs-admin>Save settings</button>
-          </div>
-          <div class="hint" id="tg-msg" style="margin-top:9px"></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Email</th><th>uid</th><th>Last seen</th><th></th></tr></thead>
+            <tbody id="users-body"><tr><td colspan="4" class="empty">No users yet.</td></tr></tbody>
+          </table>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================= files ================================= -->
+  <div class="tabpanel" id="tab-files" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Cloud files</h2>
+        <span class="sub" id="files-state">not loaded</span>
+      </div>
+      <div class="panel-body">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <span class="hint">Uploads in Firebase Storage under <span class="mono">uploads/</span>. Server files are managed in the console page.</span>
+          <button class="btn sm ghost" id="btn-refresh-files">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>File</th><th>Size</th><th></th></tr></thead>
+            <tbody id="files-body"><tr><td colspan="3" class="empty">No files loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================ telegram =============================== -->
+  <div class="tabpanel" id="tab-telegram" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Telegram bot</h2>
+        <span class="sub" id="tg-state">off</span>
+      </div>
+      <div class="panel-body">
+        <div class="notice" style="margin-bottom:12px">
+          The 24/7 bot runs on your server, not in this page. This page only saves the token and chat id
+          to <span class="mono">settings/telegram</span>. Your server reads them and sends the messages.
+        </div>
+        <div class="field"><label for="tg-token">Bot token</label><input type="password" id="tg-token" placeholder="123456:ABC-DEF..." data-needs-admin /></div>
+        <div class="field"><label for="tg-chat">Chat id / owner user id</label><input type="text" id="tg-chat" placeholder="123456789" data-needs-admin /></div>
+        <div class="switchbox" style="margin-bottom:12px">
+          <label class="switch">
+            <input type="checkbox" id="tg-enabled" data-needs-admin aria-label="Telegram bot enabled" />
+            <span class="track"></span><span class="knob"></span>
+          </label>
+          <div class="txt"><b>Bot enabled</b><span>Saved flag for your server. Nothing runs in the browser.</span></div>
+        </div>
+        <div class="field"><label for="tg-message">Startup message</label><textarea id="tg-message" placeholder="Cloud Console is online." data-needs-admin></textarea></div>
+        <div class="row">
+          <button class="btn primary" id="btn-tg-save" data-needs-admin>Save settings</button>
+        </div>
+        <div class="hint" id="tg-msg" style="margin-top:9px"></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -443,8 +507,11 @@ import { getStorage, ref, listAll, getDownloadURL, getMetadata, deleteObject } f
 
 /* ------------------------------- tiny helpers ------------------------------ */
 const $ = (id) => document.getElementById(id);
-const LS_PROJECTS = 'cc.projects.v1';
-const LS_ACTIVE = 'cc.active.v1';
+const LS_TAB = 'cc.admin.tab';
+
+/* The owner account. It counts as admin even before settings/admin exists,
+   so the page never gets stuck on "claim admin". */
+const OWNER_EMAIL = 'jahidulhasanjiyad@gmail.com';
 
 /* The only Firebase config. It is fixed in this page: no placeholder,
    no prompt, no localStorage copy and no demo fallback. */
@@ -483,11 +550,25 @@ function toast(msg, kind){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = ''; }, 6000);
 }
+
+/* The banner stays on screen. It is the main result line on a phone. */
+let bannerTimer = null;
+function banner(title, kind, detail){
+  const b = $('admin-banner');
+  b.className = 'banner on ' + (kind || '');
+  b.innerHTML = '<b>' + esc(title) + '</b>' + (detail ? '<span class="code">' + esc(detail) + '</span>' : '');
+  clearTimeout(bannerTimer);
+  if (kind !== 'bad') bannerTimer = setTimeout(() => { b.className = 'banner'; }, 20000);
+  try { b.scrollIntoView({ behavior:'smooth', block:'nearest' }); } catch(e){}
+}
+function errCode(e){
+  return (e && e.code) ? String(e.code) : 'no-code';
+}
 function fbErr(e){
   if (!e) return 'Unknown error';
   const code = e.code || '';
   const map = {
-    'permission-denied':'Permission denied by your Firestore rules.',
+    'permission-denied':'Permission denied by your Firestore rules. The write did not happen.',
     'unauthenticated':'You must sign in first.',
     'not-found':'Document not found.',
     'unavailable':'Firestore is unreachable. Check your connection.',
@@ -512,16 +593,14 @@ function authMsg(e){
     'auth/network-request-failed':'Network error. Check your connection.',
     'auth/operation-not-allowed':'Email/password sign-in is off. Enable it in Firebase console → Authentication → Sign-in method.',
     'auth/unauthorized-domain':'This domain is not in Authentication → Settings → Authorized domains.',
-    'auth/invalid-api-key':'The apiKey is not valid. Copy the config again from the Firebase console.'
+    'auth/invalid-api-key':'The apiKey is not valid.'
   };
   if (map[code]) return map[code];
-  if (code.includes('api-key-not-valid')) return 'The apiKey is not valid. Copy the config again from the Firebase console.';
   const raw = e && e.message ? String(e.message) : String(e);
   return (code ? code + ' — ' : '') + raw.replace(/^Firebase:\s*/, '').replace(/\s*\(([^)]+)\)\.?$/, '');
 }
 
 /* ---------------------------------- state --------------------------------- */
-let projects = loadProjects();
 let activeId = firebaseConfig.projectId;
 let fb = { app:null, auth:null, db:null, storage:null, cfg:null };
 let user = null;
@@ -532,44 +611,44 @@ let unsubs = [];
 let connState = '—';
 let lastFiles = [];
 let lastUsers = 0;
+let authReady = false;
 
-function loadProjects(){
-  /* one fixed project, built from firebaseConfig only */
-  return [{ ...firebaseConfig, id: firebaseConfig.projectId }];
-}
-function saveProjects(){ /* the config is fixed in the page, so nothing is saved */ }
 function isAdmin(){
-  return !!(user && adminEmail && user.email && adminEmail.toLowerCase() === user.email.toLowerCase());
+  if (!user || !user.email) return false;
+  const mail = String(user.email).toLowerCase();
+  if (mail === OWNER_EMAIL.toLowerCase()) return true;
+  return !!(adminEmail && String(adminEmail).toLowerCase() === mail);
 }
 
 /* ------------------------------ firebase boot ------------------------------ */
 async function activate(id){
-  const cfg = projects.find(p => p.id === id);
-  if (!cfg) return;
-  activeId = cfg.id;
-  localStorage.setItem(LS_ACTIVE, cfg.id);
-
+  if (!activeId) activeId = firebaseConfig.projectId;
   unsubs.forEach(fn => { try { fn(); } catch(e){} });
   unsubs = [];
   if (fb.app){ try { await deleteApp(fb.app); } catch(e){} }
   fb = { app:null, auth:null, db:null, storage:null, cfg:null };
-  user = null; adminEmail = null; accessDoc = null; serverDoc = null; connState = '—';
+  user = null; adminEmail = null; accessDoc = null; serverDoc = null; connState = '—'; authReady = false;
 
   try {
     const app = initializeApp({
-      apiKey: cfg.apiKey,
-      authDomain: cfg.authDomain,
-      projectId: cfg.projectId,
-      storageBucket: cfg.storageBucket || (cfg.projectId + '.appspot.com'),
-      messagingSenderId: cfg.messagingSenderId || undefined,
-      appId: cfg.appId
-    }, 'cc-admin-' + cfg.id);
+      apiKey: firebaseConfig.apiKey,
+      authDomain: firebaseConfig.authDomain,
+      projectId: firebaseConfig.projectId,
+      storageBucket: firebaseConfig.storageBucket,
+      messagingSenderId: firebaseConfig.messagingSenderId || undefined,
+      appId: firebaseConfig.appId
+    }, 'cc-admin-' + firebaseConfig.projectId);
 
-    fb = { app, auth:getAuth(app), db:getFirestore(app), storage:getStorage(app), cfg };
+    fb = { app, auth:getAuth(app), db:getFirestore(app), storage:getStorage(app), cfg: { ...firebaseConfig, id: firebaseConfig.projectId } };
     try { await setPersistence(fb.auth, browserLocalPersistence); } catch(e){}
 
-    unsubs.push(onAuthStateChanged(fb.auth, u => { user = u || null; renderAccount(); renderBadges(); }, err => {
-      toast('Auth listener failed: ' + authMsg(err), 'bad');
+    unsubs.push(onAuthStateChanged(fb.auth, u => {
+      authReady = true;
+      user = u || null;
+      renderAccount(); renderBadges(); renderOverview(); loadUsers();
+    }, err => {
+      authReady = true;
+      banner('Auth listener failed', 'bad', authMsg(err));
     }));
 
     unsubs.push(onSnapshot(doc(fb.db, 'settings', 'admin'), snap => {
@@ -577,17 +656,17 @@ async function activate(id){
       renderAccount(); renderBadges(); renderOverview();
     }, err => {
       adminEmail = null;
-      toast('Cannot read settings/admin: ' + fbErr(err), 'bad');
+      banner('Cannot read settings/admin', 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
       renderAccount(); renderBadges();
     }));
 
     unsubs.push(onSnapshot(doc(fb.db, 'settings', 'terminal'), snap => {
       accessDoc = snap.exists() ? snap.data() : { globalEnabled:false, allowedUids:[], allowedEmails:[] };
-      renderAccess();
+      renderAccess(); renderOverview();
     }, err => {
       accessDoc = null;
-      toast('Cannot read settings/terminal: ' + fbErr(err), 'bad');
-      renderAccess();
+      banner('Cannot read settings/terminal', 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
+      renderAccess(); renderOverview();
     }));
 
     unsubs.push(onSnapshot(doc(fb.db, 'settings', 'server'), snap => {
@@ -598,6 +677,7 @@ async function activate(id){
       $('srv-state').textContent = 'unreadable';
       $('srv-msg').textContent = 'Cannot read settings/server: ' + fbErr(err);
       $('srv-msg').style.color = 'var(--bad)';
+      banner('Cannot read settings/server', 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
       renderOverview();
     }));
 
@@ -606,19 +686,19 @@ async function activate(id){
     }, err => {
       $('tg-state').textContent = 'unreadable';
       $('tg-msg').textContent = 'Cannot read settings/telegram: ' + fbErr(err);
+      banner('Cannot read settings/telegram', 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
     }));
 
     connState = 'connected';
-    renderBadges(); renderProjects(); renderAccount();
+    renderBadges(); renderAccount();
     loadUsers();
     loadFiles();
   } catch(e){
     connState = 'error';
-    toast('Could not initialise Firebase: ' + (e.message || e), 'bad');
+    banner('Could not initialise Firebase', 'bad', 'code: ' + errCode(e) + ' — ' + (e.message || e));
     renderBadges();
   }
 }
-
 /* ------------------------------- header draw ------------------------------- */
 function renderBadges(){
   const p = fb.cfg;
@@ -630,10 +710,11 @@ function renderBadges(){
 
   const a = $('b-admin');
   if (!fb.cfg) { a.className = 'badge bad'; a.innerHTML = '<span class="dot"></span>NO PROJECT'; }
-  else if (!adminEmail) { a.className = 'badge warn'; a.innerHTML = '<span class="dot"></span>NO ADMIN'; }
+  else if (!authReady) { a.className = 'badge warn'; a.innerHTML = '<span class="dot"></span>CHECKING'; }
+  else if (!user) { a.className = 'badge warn'; a.innerHTML = '<span class="dot"></span>SIGN IN'; }
   else if (isAdmin()) { a.className = 'badge ok'; a.innerHTML = '<span class="dot"></span>ADMIN'; }
   else { a.className = 'badge bad'; a.innerHTML = '<span class="dot"></span>NOT ALLOWED'; }
-  $('proj-state').textContent = projects.length + ' saved';
+  $('proj-state').textContent = fb.cfg ? 'fixed' : 'no project';
   lockZones();
 }
 
@@ -641,28 +722,29 @@ function renderBadges(){
 function renderAccount(){
   const box = $('acct-body');
   const state = $('acct-state');
-  $('st-projects').textContent = String(projects.length);
 
   if (!fb.cfg){
     state.textContent = 'no project';
-    box.innerHTML = '<div class="notice bad">No Firebase project is saved in this browser. ' +
-      'Add a config below to connect, or open the <a href="index.html">console</a> and add one there. ' +
-      'Both pages share the same saved configs.</div>';
+    box.innerHTML = '<div class="notice bad">No Firebase project is connected. Reload the page.</div>';
+    return;
+  }
+  if (!authReady){
+    state.textContent = 'checking';
+    box.innerHTML = '<div class="empty">Checking the saved session…</div>';
     return;
   }
   if (!user){
     state.textContent = 'signed out';
     box.innerHTML =
       '<div class="grid2">' +
-        '<form id="login-form" autocomplete="off">' +
-          '<div class="field"><label for="li-email">Email</label><input type="email" id="li-email" placeholder="owner@mail.com" required /></div>' +
-          '<div class="field"><label for="li-pass">Password</label><input type="password" id="li-pass" placeholder="password" required /></div>' +
-          '<button class="btn primary" type="submit">Sign in</button>' +
+        '<form id="login-form" autocomplete="on">' +
+          '<div class="field"><label for="li-email">Email</label><input type="email" id="li-email" placeholder="owner@mail.com" autocomplete="username" required /></div>' +
+          '<div class="field"><label for="li-pass">Password</label><input type="password" id="li-pass" placeholder="password" autocomplete="current-password" required /></div>' +
+          '<button class="btn primary" type="submit" style="min-height:42px">Sign in</button>' +
           '<div class="hint" id="li-msg" style="margin-top:8px">Email/password sign-in must be enabled in Firebase Authentication.</div>' +
         '</form>' +
         '<div class="hint">Signed in to project <b class="mono">' + esc(fb.cfg.projectId) + '</b>.<br><br>' +
-          'Only the email stored at <span class="mono">settings/admin</span> gets admin rights. ' +
-          'On the first run that document does not exist, so the first signed-in user can claim admin.</div>' +
+          'The owner account is <span class="mono">' + esc(OWNER_EMAIL) + '</span>. Another account gets admin rights only when its email is stored at <span class="mono">settings/admin</span>.</div>' +
       '</div>';
     $('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -672,48 +754,49 @@ function renderAccount(){
       try {
         await signInWithEmailAndPassword(fb.auth, $('li-email').value.trim(), $('li-pass').value);
         msg.textContent = '';
+        banner('Signed in. Checks running…', 'ok', '');
       } catch(err){
         msg.textContent = authMsg(err);
         msg.style.color = 'var(--bad)';
+        banner('Sign-in failed', 'bad', 'code: ' + errCode(err));
       }
     });
-    lockZones();
-    return;
-  }
-
-  if (!adminEmail){
-    state.textContent = 'no admin yet';
-    box.innerHTML =
-      '<div class="notice">No admin is set for this project. The first signed-in user can claim it now.</div>' +
-      '<div class="row" style="margin-top:12px">' +
-        '<span class="hint">Claim admin for <b>' + esc(user.email || user.uid) + '</b></span>' +
-        '<button class="btn primary" id="btn-claim">Claim admin</button>' +
-        '<button class="btn ghost" id="btn-signout">Sign out</button>' +
-      '</div>' +
-      '<div class="hint" id="claim-msg" style="margin-top:9px">This writes { email } to settings/admin.</div>';
-    $('btn-claim').addEventListener('click', async () => {
-      const msg = $('claim-msg');
-      if (!user.email){ msg.textContent = 'Your account has no email on it. Use an email/password account.'; msg.style.color = 'var(--bad)'; return; }
-      try {
-        await setDoc(doc(fb.db, 'settings', 'admin'), { email: user.email, createdAt: serverTimestamp() });
-        toast('Admin claimed: ' + user.email, 'ok');
-      } catch(err){
-        msg.textContent = 'Claim failed: ' + fbErr(err) + ' — check that settings/admin may be created by signed-in users.';
-        msg.style.color = 'var(--bad)';
-      }
-    });
-    $('btn-signout').addEventListener('click', () => signOut(fb.auth).catch(e => toast(fbErr(e), 'bad')));
     lockZones();
     return;
   }
 
   if (!isAdmin()){
     state.textContent = 'not allowed';
+    const canClaim = !adminEmail;
     box.innerHTML =
-      '<div class="notice bad">This page is for <b>' + esc(adminEmail) + '</b> only. ' +
+      '<div class="notice bad">This page is for <b>' + esc(adminEmail || OWNER_EMAIL) + '</b> only. ' +
       'You are signed in as <b>' + esc(user.email || user.uid) + '</b>.</div>' +
-      '<div class="row" style="margin-top:12px"><button class="btn ghost" id="btn-signout">Sign out</button></div>';
-    $('btn-signout').addEventListener('click', () => signOut(fb.auth).catch(e => toast(fbErr(e), 'bad')));
+      (canClaim ? '<div class="row" style="margin-top:12px"><button class="btn primary" id="btn-claim">Claim admin for this account</button>' +
+        '<button class="btn ghost" id="btn-signout">Sign out</button></div>' +
+        '<div class="hint" id="claim-msg" style="margin-top:9px">This writes { email } to settings/admin. Rules must allow it.</div>'
+        : '<div class="row" style="margin-top:12px"><button class="btn ghost" id="btn-signout">Sign out</button></div>');
+    if (canClaim){
+      $('btn-claim').addEventListener('click', async () => {
+        const msg = $('claim-msg');
+        if (!user.email){ msg.textContent = 'Your account has no email on it.'; msg.style.color = 'var(--bad)'; return; }
+        msg.textContent = 'Writing settings/admin…';
+        msg.style.color = 'var(--ink-3)';
+        try {
+          await setDoc(doc(fb.db, 'settings', 'admin'), { email: user.email, createdAt: serverTimestamp() });
+          const snap = await getDoc(doc(fb.db, 'settings', 'admin'));
+          const got = snap.exists() ? (snap.data().email || '') : '';
+          if (got.toLowerCase() !== String(user.email).toLowerCase()) throw new Error('read back found "' + got + '"');
+          banner('Admin claimed and read back OK', 'ok', 'settings/admin.email = ' + got);
+          msg.textContent = 'Saved: ' + got;
+          msg.style.color = 'var(--ok)';
+        } catch(err){
+          msg.textContent = 'Claim failed: ' + fbErr(err);
+          msg.style.color = 'var(--bad)';
+          banner('Claim failed', 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
+        }
+      });
+    }
+    $('btn-signout').addEventListener('click', () => signOut(fb.auth).catch(e => banner('Sign out failed','bad', fbErr(e))));
     lockZones();
     return;
   }
@@ -721,28 +804,43 @@ function renderAccount(){
   state.textContent = 'admin';
   box.innerHTML =
     '<div class="row" style="justify-content:space-between">' +
-      '<div><div class="hint">Admin</div><div style="font-size:15px;font-weight:600">' + esc(adminEmail) + '</div>' +
-      '<div class="hint mono" style="margin-top:3px">uid ' + esc(user.uid) + ' · ' + esc(fb.cfg.projectId) + '</div></div>' +
+      '<div><div class="hint">Admin</div><div style="font-size:15px;font-weight:600">' + esc(user.email || adminEmail) + '</div>' +
+      '<div class="hint mono" style="margin-top:3px">uid ' + esc(user.uid) + ' · ' + esc(fb.cfg.projectId) + (String(user.email).toLowerCase() === OWNER_EMAIL.toLowerCase() ? ' · owner account' : '') + '</div></div>' +
       '<div class="row"><button class="btn ghost" id="btn-signout">Sign out</button></div>' +
     '</div>';
-  $('btn-signout').addEventListener('click', () => signOut(fb.auth).catch(e => toast(fbErr(e), 'bad')));
+  $('btn-signout').addEventListener('click', () => signOut(fb.auth).catch(e => banner('Sign out failed','bad', fbErr(e))));
   lockZones();
 }
 
 /* --------------------------- disable locked controls ----------------------- */
 function lockZones(){
   const ok = isAdmin();
-  const noProject = !fb.cfg;
-  document.querySelectorAll('[data-needs-admin]').forEach(el => { el.disabled = !ok && !noProject; });
-  $('zone-left').classList.toggle('dim', !ok && !noProject);
-  $('zone-right').classList.toggle('dim', !ok && !noProject);
-  const note = $('admin-note');
-  if (noProject){ note.style.display = 'none'; return; }
-  if (ok){ note.style.display = 'none'; return; }
-  note.style.display = 'block';
-  note.innerHTML = !user ? 'Sign in above to unlock the admin panels.'
-    : !adminEmail ? 'Claim admin above to unlock the admin panels.'
-    : 'Only ' + esc(adminEmail) + ' can change settings. Panels are read-only for you.';
+  document.querySelectorAll('[data-needs-admin]').forEach(el => { el.disabled = !ok; });
+  document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('dim', !ok));
+  const note = $('acct-panel');
+  note.classList.toggle('locked-zone', !ok);
+}
+
+/* ------------------------------- verified save ----------------------------- */
+/* Write, then read the same document back. Only a matching value counts as saved. */
+async function saveVerified(coll, docId, data, checks){
+  if (!fb.db) throw new Error('no Firebase connection');
+  const refDoc = doc(fb.db, coll, docId);
+  await setDoc(refDoc, data, { merge:true });
+  const snap = await getDoc(refDoc);
+  if (!snap.exists()) throw new Error(coll + '/' + docId + ' does not exist after the write');
+  const got = snap.data() || {};
+  const bad = (checks || []).filter(k => JSON.stringify(got[k]) !== JSON.stringify(data[k]));
+  if (bad.length) throw new Error('read back mismatch on: ' + bad.join(', ') + ' — got ' + JSON.stringify(bad.map(k => got[k])));
+  return got;
+}
+function saveOk(where, detail){
+  banner('Saved to ' + where + ' (read back from Firestore)', 'ok', detail || '');
+  toast('Saved: ' + where, 'ok');
+}
+function saveBad(where, err){
+  banner('Save failed for ' + where, 'bad', 'code: ' + errCode(err) + ' — ' + fbErr(err));
+  toast('Save failed: ' + where, 'bad');
 }
 
 /* ------------------------------- my server -------------------------------- */
@@ -779,7 +877,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// one working folder per user, created on first use
 function userDir(uid) {
   const safe = String(uid || 'anon').replace(/[^a-zA-Z0-9_-]/g, '') || 'anon';
   const dir = path.join(ROOT, safe);
@@ -787,7 +884,7 @@ function userDir(uid) {
   return dir;
 }
 function safeJoin(dir, rel) {
-  const target = path.resolve(dir, String(rel || '.').replace(/^\\/+/, ''));
+  const target = path.resolve(dir, String(rel || '.').replace(/^\\\\/+/, ''));
   if (target !== dir && !target.startsWith(dir + path.sep)) throw new Error('path is outside your folder');
   return target;
 }
@@ -866,8 +963,8 @@ app.listen(PORT, () => console.log('Cloud Console server on port ' + PORT));
 
 function renderServerSettings(){
   const d = serverDoc || {};
-  $('srv-url').value = d.url || '';
-  $('srv-secret').value = d.secret || '';
+  if (document.activeElement !== $('srv-url')) $('srv-url').value = d.url || '';
+  if (document.activeElement !== $('srv-secret')) $('srv-secret').value = d.secret || '';
   $('srv-state').textContent = d.url ? 'saved' : 'not set';
   $('srv-last').textContent = d.url
     ? 'Last check: ' + when(d.lastChecked) + ' · ' + (d.lastStatus || 'no result stored')
@@ -901,33 +998,50 @@ async function callHealth(url, secret){
 }
 
 $('btn-srv-save').addEventListener('click', async () => {
-  if (!isAdmin()) return toast('Only the admin can save the server settings.', 'bad');
-  if (!fb.db) return toast('No project connected.', 'bad');
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can save the server settings.');
   const url = normalUrl($('srv-url').value);
   const secret = $('srv-secret').value.trim();
-  const msg = $('srv-msg');
-  if (!url){ msg.textContent = 'The API base URL is required.'; msg.style.color = 'var(--bad)'; return; }
-  try { new URL(url); } catch(e){ msg.textContent = 'That URL is not valid. Example: https://my-host:3000'; msg.style.color = 'var(--bad)'; return; }
-  if (!secret){ msg.textContent = 'The secret key is required.'; msg.style.color = 'var(--bad)'; return; }
+  if (!url){ banner('Not saved', 'bad', 'The API base URL is required.'); return; }
+  try { new URL(url); } catch(e){ banner('Not saved', 'bad', 'That URL is not valid. Example: https://my-host:3000'); return; }
+  if (!secret){ banner('Not saved', 'bad', 'The secret key is required.'); return; }
+  const btn = $('btn-srv-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    await setDoc(doc(fb.db, 'settings', 'server'), {
-      url: url, secret: secret, updatedAt: serverTimestamp()
-    }, { merge:true });
+    await saveVerified('settings', 'server',
+      { url: url, secret: secret, updatedAt: serverTimestamp() }, ['url','secret']);
     $('srv-url').value = url;
-    msg.textContent = 'Saved to settings/server.';
-    msg.style.color = 'var(--ok)';
-    toast('Server settings saved.', 'ok');
+    $('srv-msg').textContent = 'Saved to settings/server and read back.';
+    $('srv-msg').style.color = 'var(--ok)';
+    saveOk('settings/server', 'url = ' + url + ' · secret stored (' + secret.slice(-3) + ')');
   } catch(e){
-    msg.textContent = 'Save failed: ' + fbErr(e);
-    msg.style.color = 'var(--bad)';
+    $('srv-msg').textContent = 'Save failed: ' + fbErr(e);
+    $('srv-msg').style.color = 'var(--bad)';
+    saveBad('settings/server', e);
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Save';
   }
 });
 
-$('btn-srv-clear').addEventListener('click', () => {
-  $('srv-url').value = '';
-  $('srv-secret').value = '';
-  $('srv-msg').textContent = 'Fields cleared. Press Save to remove the stored URL and secret from Firestore.';
-  $('srv-msg').style.color = 'var(--ink-3)';
+$('btn-srv-clear').addEventListener('click', async () => {
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can clear the server settings.');
+  if (!confirm('Remove the saved server URL and secret from Firestore?')) return;
+  const btn = $('btn-srv-clear');
+  btn.disabled = true; btn.textContent = 'Clearing…';
+  try {
+    await saveVerified('settings', 'server',
+      { url: '', secret: '', lastStatus: '', updatedAt: serverTimestamp() }, ['url','secret']);
+    $('srv-url').value = '';
+    $('srv-secret').value = '';
+    $('srv-msg').textContent = 'Cleared settings/server and read it back.';
+    $('srv-msg').style.color = 'var(--ok)';
+    saveOk('settings/server', 'url and secret are now empty');
+  } catch(e){
+    $('srv-msg').textContent = 'Clear failed: ' + fbErr(e);
+    $('srv-msg').style.color = 'var(--bad)';
+    saveBad('settings/server', e);
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Clear saved server';
+  }
 });
 
 $('btn-srv-test').addEventListener('click', async () => {
@@ -936,8 +1050,7 @@ $('btn-srv-test').addEventListener('click', async () => {
   const msg = $('srv-msg');
   const btn = $('btn-srv-test');
   if (!url || !secret){
-    msg.textContent = 'Fill the URL and the secret before you test.';
-    msg.style.color = 'var(--bad)';
+    banner('Test not run', 'bad', 'Fill the URL and the secret first.');
     return;
   }
   msg.textContent = 'Calling ' + url + '/health …';
@@ -949,25 +1062,22 @@ $('btn-srv-test').addEventListener('click', async () => {
     status = 'ok · ' + (data.node ? 'node ' + data.node : 'no node field') + ' · ' + new Date().toLocaleTimeString([], { hour12:false });
     msg.textContent = 'Connection OK. ' + JSON.stringify(data).slice(0, 240);
     msg.style.color = 'var(--ok)';
-    toast('Server reachable.', 'ok');
+    banner('Server reachable', 'ok', url + ' · ' + (data.node || ''));
   } catch(e){
     status = 'error · ' + e.message;
     msg.textContent = 'Connection failed: ' + e.message;
     msg.style.color = 'var(--bad)';
-    if (String(e.message).includes('Failed to fetch')){
-      msg.textContent += ' — no answer. Check the URL, the port, CORS (ALLOW_ORIGIN), and that an https page uses an https server.';
-    }
-    toast('Server test failed: ' + e.message.slice(0, 120), 'bad');
+    banner('Server test failed', 'bad', e.message.slice(0, 300));
   } finally {
     btn.disabled = !isAdmin();
   }
   if (isAdmin() && fb.db){
     try {
-      await setDoc(doc(fb.db, 'settings', 'server'), {
-        url: url, secret: secret, lastChecked: serverTimestamp(), lastStatus: status
-      }, { merge:true });
+      await saveVerified('settings', 'server',
+        { url: url, secret: secret, lastChecked: serverTimestamp(), lastStatus: status },
+        ['lastStatus']);
     } catch(e){
-      toast('Could not store the check result: ' + fbErr(e), 'bad');
+      banner('Server check result not saved', 'bad', 'code: ' + errCode(e) + ' — ' + fbErr(e));
     }
   }
 });
@@ -981,130 +1091,66 @@ $('btn-script-copy').addEventListener('click', async () => {
   }
 });
 
-/* ----------------------------- project manager ---------------------------- */
-function readForm(){
-  return {
-    name: $('f-name').value.trim(),
-    apiKey: $('f-apiKey').value.trim(),
-    authDomain: $('f-authDomain').value.trim(),
-    projectId: $('f-projectId').value.trim(),
-    storageBucket: $('f-storageBucket').value.trim(),
-    messagingSenderId: $('f-messagingSenderId').value.trim(),
-    appId: $('f-appId').value.trim()
-  };
-}
-function fillForm(p){
-  if (!p || !p.projectId) p = firebaseConfig;
-  $('f-name').value = p.name || '';
-  $('f-apiKey').value = p.apiKey || '';
-  $('f-authDomain').value = p.authDomain || '';
-  $('f-projectId').value = p.projectId || '';
-  $('f-storageBucket').value = p.storageBucket || '';
-  $('f-messagingSenderId').value = p.messagingSenderId || '';
-  $('f-appId').value = p.appId || '';
-}
-function renderProjects(){
-  const box = $('proj-list');
-  $('proj-state').textContent = projects.length + ' saved';
-  $('st-projects').textContent = String(projects.length);
-  if (!projects.length){
-    box.innerHTML = '<div class="empty">No projects saved. Add one above.</div>';
-    return;
-  }
-  box.innerHTML = '';
-  projects.forEach(p => {
-    const active = fb.cfg && fb.cfg.id === p.id;
-    const row = document.createElement('div');
-    row.className = 'item' + (active ? ' active' : '');
-    row.innerHTML =
-      '<div class="meta"><b>' + esc(p.name || p.projectId) + '</b><span>' + esc(p.projectId) + ' · ' + esc(p.authDomain || '') + '</span></div>' +
-      (active ? '<span class="tag on">active</span>' : '<button class="btn sm ghost" data-use="' + esc(p.id) + '" data-needs-admin>Use</button>') +
-      '<button class="btn sm" data-test="' + esc(p.id) + '">Test</button>' +
-      '<button class="btn sm ghost" data-edit="' + esc(p.id) + '">Edit</button>' +
-      '<button class="btn sm danger" data-del="' + esc(p.id) + '">Delete</button>';
-    box.appendChild(row);
-  });
-  box.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
-    await activate(b.dataset.use);
-    toast('Active project: ' + (fb.cfg ? fb.cfg.projectId : '?'), 'ok');
-  });
-  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
-    const p = projects.find(x => x.id === b.dataset.edit);
-    if (p){ fillForm(p); $('f-projectId').focus(); $('proj-form').scrollIntoView({ behavior:'smooth', block:'center' }); }
-  });
-  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    const p = projects.find(x => x.id === b.dataset.del);
-    if (!p) return;
-    if (!confirm('Delete project config "' + p.projectId + '" from this browser? Files and data in Firebase are not touched.')) return;
-    projects = projects.filter(x => x.id !== p.id);
-    saveProjects();
-    if (activeId === p.id){
-      activeId = projects[0] ? projects[0].id : null;
-      if (activeId){ await activate(activeId); }
-      else { localStorage.removeItem(LS_ACTIVE); location.reload(); return; }
-    }
-    renderProjects(); renderBadges();
-    toast('Removed ' + p.projectId, 'ok');
-  });
-  box.querySelectorAll('[data-test]').forEach(b => b.onclick = async () => { await testConnection(b.dataset.test, b); });
-  lockZones();
+/* ------------------------------- firebase tab ------------------------------ */
+function renderFirebaseTab(){
+  $('f-projectId').value = firebaseConfig.projectId;
+  $('f-authDomain').value = firebaseConfig.authDomain;
+  $('f-storageBucket').value = firebaseConfig.storageBucket;
+  $('f-messagingSenderId').value = firebaseConfig.messagingSenderId;
+  $('f-appId').value = firebaseConfig.appId;
 }
 
-async function testConnection(id, btn){
-  const cfg = projects.find(p => p.id === id);
-  if (!cfg) return;
-  const old = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Testing…';
-  let app = null;
-  try {
-    app = initializeApp({
-      apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId,
-      storageBucket: cfg.storageBucket || (cfg.projectId + '.appspot.com'),
-      messagingSenderId: cfg.messagingSenderId || undefined, appId: cfg.appId
-    }, 'cc-test-' + Date.now());
-    const db = getFirestore(app);
-    let note = '';
-    try {
-      await getDoc(doc(db, 'settings', 'terminal'));
-      note = 'read settings/terminal OK';
-    } catch(e){
-      if (e.code === 'permission-denied') note = 'server reached, but rules deny settings/terminal';
-      else throw e;
-    }
-    btn.textContent = 'OK';
-    btn.className = 'btn sm';
-    toast('Connection OK for ' + cfg.projectId + ' — ' + note, 'ok');
-  } catch(e){
-    btn.textContent = 'Fail';
-    btn.className = 'btn sm danger';
-    toast('Connection failed for ' + cfg.projectId + ': ' + fbErr(e), 'bad');
-  } finally {
-    if (app) { try { await deleteApp(app); } catch(e){} }
-    setTimeout(() => { btn.disabled = false; btn.textContent = old; btn.className = 'btn sm'; }, 2600);
-  }
-}
-
-$('proj-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const msg = $('proj-msg');
-  /* the config is fixed in this page, so the form cannot replace it */
-  const cfg = { ...firebaseConfig, id: firebaseConfig.projectId };
-  renderProjects();
-  msg.style.color = 'var(--ok)';
-  await activate(cfg.id);
-  msg.textContent = 'The config is fixed in this page: ' + cfg.projectId + '. Connected.';
+$('btn-reconnect').addEventListener('click', async () => {
+  $('proj-msg').textContent = 'Reconnecting…';
+  $('proj-msg').style.color = 'var(--ink-3)';
+  await activate(firebaseConfig.projectId);
+  $('proj-msg').textContent = 'Reconnected to ' + firebaseConfig.projectId + '.';
+  $('proj-msg').style.color = 'var(--ok)';
 });
-$('btn-reset-proj').addEventListener('click', () => { fillForm({}); $('proj-msg').textContent = ''; });
+
+$('btn-test-fs').addEventListener('click', async () => {
+  if (!fb.db) return banner('Firestore test failed', 'bad', 'No Firebase connection.');
+  const btn = $('btn-test-fs');
+  btn.disabled = true;
+  try {
+    const snap = await getDoc(doc(fb.db, 'settings', 'terminal'));
+    const d = snap.exists() ? snap.data() : null;
+    const line = d ? 'globalEnabled=' + String(d.globalEnabled === true) +
+      ' · allowedUids=' + (Array.isArray(d.allowedUids) ? d.allowedUids.length : 0) +
+      ' · allowedEmails=' + (Array.isArray(d.allowedEmails) ? d.allowedEmails.length : 0)
+      : 'settings/terminal does not exist yet';
+    $('proj-msg').textContent = 'Firestore read OK: ' + line;
+    $('proj-msg').style.color = 'var(--ok)';
+    banner('Firestore read OK', 'ok', line);
+  } catch(e){
+    $('proj-msg').textContent = 'Firestore read failed: ' + fbErr(e);
+    $('proj-msg').style.color = 'var(--bad)';
+    banner('Firestore read failed', 'bad', 'code: ' + errCode(e) + ' — ' + fbErr(e));
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /* ----------------------------- terminal access ---------------------------- */
 function renderAccess(){
-  if (!accessDoc){ $('access-state').textContent = 'locked'; return; }
+  const st = $('access-state');
+  if (!accessDoc){
+    st.textContent = 'unreadable';
+    $('access-raw').textContent = 'Cannot read settings/terminal. Check the Firestore rules.';
+    return;
+  }
   const on = accessDoc.globalEnabled === true;
-  $('tgl-global').checked = on;
-  $('access-state').textContent = on ? 'OPEN — everyone' : 'RESTRICTED — allow-list only';
+  if (document.activeElement !== $('tgl-global')) $('tgl-global').checked = on;
+  st.textContent = on ? 'OPEN — everyone' : 'RESTRICTED — allow-list only';
   $('tgl-note').textContent = on
-    ? 'Every signed-in visitor with the site can run terminal commands.'
+    ? 'Every visitor to the console can run terminal commands right now.'
     : 'Only the uids and emails below can run commands.';
+  $('tab-n-access').textContent = on ? 'open' : 'closed';
+  $('st-access').textContent = on ? 'OPEN' : 'RESTRICTED';
+  $('st-access').style.color = on ? 'var(--ok)' : 'var(--warn)';
+  $('access-raw').textContent = 'settings/terminal · globalEnabled=' + String(on) +
+    ' · allowedUids=' + (Array.isArray(accessDoc.allowedUids) ? accessDoc.allowedUids.length : 0) +
+    ' · allowedEmails=' + (Array.isArray(accessDoc.allowedEmails) ? accessDoc.allowedEmails.length : 0);
 
   const uids = Array.isArray(accessDoc.allowedUids) ? accessDoc.allowedUids : [];
   const emails = Array.isArray(accessDoc.allowedEmails) ? accessDoc.allowedEmails : [];
@@ -1131,11 +1177,12 @@ function renderAccess(){
   uidBox.querySelectorAll('[data-rm-uid]').forEach(b => b.onclick = () => writeAccess({ allowedUids: uids.filter(x => x !== b.dataset.rmUid) }));
   emailBox.querySelectorAll('[data-rm-email]').forEach(b => b.onclick = () => writeAccess({ allowedEmails: emails.filter(x => x !== b.dataset.rmEmail) }));
   lockZones();
+  renderOverview();
 }
 
 async function writeAccess(patch){
-  if (!isAdmin()) return toast('Only the admin can change access settings.', 'bad');
-  if (!fb.db) return toast('No Firebase project connected.', 'bad');
+  if (!isAdmin()) return banner('Access not saved', 'bad', 'Only the admin can change access settings.');
+  if (!fb.db) return banner('Access not saved', 'bad', 'No Firebase connection.');
   const next = {
     globalEnabled: accessDoc && accessDoc.globalEnabled === true,
     allowedUids: accessDoc && Array.isArray(accessDoc.allowedUids) ? accessDoc.allowedUids : [],
@@ -1143,32 +1190,44 @@ async function writeAccess(patch){
     ...patch,
     updatedAt: serverTimestamp()
   };
+  const btn = $('tgl-global');
+  const was = btn.checked;
   try {
-    await setDoc(doc(fb.db, 'settings', 'terminal'), next, { merge:true });
-    toast('Access saved. Users see it live, without a reload.', 'ok');
+    const got = await saveVerified('settings', 'terminal', next, Object.keys(patch));
+    const g = got.globalEnabled === true;
+    btn.checked = g;
+    saveOk('settings/terminal', 'globalEnabled=' + String(g) +
+      ' · allowedUids=' + (Array.isArray(got.allowedUids) ? got.allowedUids.length : 0) +
+      ' · allowedEmails=' + (Array.isArray(got.allowedEmails) ? got.allowedEmails.length : 0));
   } catch(e){
-    toast('Save failed: ' + fbErr(e), 'bad');
+    btn.checked = was;
+    saveBad('settings/terminal', e);
   }
 }
 
-$('tgl-global').addEventListener('change', (e) => {
-  writeAccess({ globalEnabled: e.target.checked });
+$('tgl-global').addEventListener('change', async (e) => {
+  const want = e.target.checked;
+  e.target.disabled = true;
+  $('access-state').textContent = 'saving…';
+  await writeAccess({ globalEnabled: want });
+  e.target.disabled = !isAdmin();
+  renderAccess();
 });
 $('btn-add-uid').addEventListener('click', () => {
   const v = $('add-uid').value.trim();
-  if (!v) return toast('Type a uid first.', 'bad');
+  if (!v) return banner('Access not saved', 'bad', 'Type a uid first.');
   const list = accessDoc && Array.isArray(accessDoc.allowedUids) ? accessDoc.allowedUids.slice() : [];
-  if (list.includes(v)) return toast('That uid is already allowed.', 'bad');
+  if (list.includes(v)) return banner('Access not saved', 'bad', 'That uid is already allowed.');
   list.push(v);
   $('add-uid').value = '';
   writeAccess({ allowedUids: list });
 });
 $('btn-add-email').addEventListener('click', () => {
   const v = $('add-email').value.trim().toLowerCase();
-  if (!v) return toast('Type an email first.', 'bad');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return toast('That does not look like an email address.', 'bad');
+  if (!v) return banner('Access not saved', 'bad', 'Type an email first.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return banner('Access not saved', 'bad', 'That does not look like an email address.');
   const list = accessDoc && Array.isArray(accessDoc.allowedEmails) ? accessDoc.allowedEmails.slice() : [];
-  if (list.map(x => String(x).toLowerCase()).includes(v)) return toast('That email is already allowed.', 'bad');
+  if (list.map(x => String(x).toLowerCase()).includes(v)) return banner('Access not saved', 'bad', 'That email is already allowed.');
   list.push(v);
   $('add-email').value = '';
   writeAccess({ allowedEmails: list });
@@ -1178,6 +1237,7 @@ $('btn-add-email').addEventListener('click', () => {
 async function loadUsers(){
   if (!fb.db) return;
   const body = $('users-body');
+  $('users-state').textContent = 'loading…';
   try {
     let docs = [];
     try {
@@ -1190,6 +1250,8 @@ async function loadUsers(){
     }
     lastUsers = docs.length;
     $('st-users').textContent = String(lastUsers);
+    $('tab-n-users').textContent = String(lastUsers);
+    $('users-state').textContent = lastUsers + ' recent';
     if (!docs.length){
       body.innerHTML = '<tr><td colspan="4" class="empty">No users yet. They appear after a visit to index.html.</td></tr>';
       return;
@@ -1198,14 +1260,15 @@ async function loadUsers(){
     body.innerHTML = '';
     docs.forEach(d => {
       const u = d.data() || {};
+      const id = u.uid || d.id;
       const tr = document.createElement('tr');
       tr.innerHTML =
         '<td>' + esc(u.email || '(no email)') + '</td>' +
-        '<td class="mono small">' + esc(u.uid || d.id) + '</td>' +
+        '<td class="mono small">' + esc(id) + '</td>' +
         '<td class="num">' + esc(when(u.lastSeen)) + '</td>' +
-        '<td class="acts">' + (allowed.includes(u.uid || d.id)
+        '<td class="acts">' + (allowed.includes(id)
           ? '<span class="tag on">allowed</span>'
-          : '<button class="btn sm ghost" data-allow="' + esc(u.uid || d.id) + '" data-needs-admin>Allow</button>') + '</td>';
+          : '<button class="btn sm ghost" data-allow="' + esc(id) + '" data-needs-admin>Allow</button>') + '</td>';
       body.appendChild(tr);
     });
     body.querySelectorAll('[data-allow]').forEach(b => b.onclick = () => {
@@ -1215,7 +1278,9 @@ async function loadUsers(){
     });
     lockZones();
   } catch(e){
+    $('users-state').textContent = 'error';
     body.innerHTML = '<tr><td colspan="4" class="empty">Cannot list users: ' + esc(fbErr(e)) + '</td></tr>';
+    banner('Cannot list users', 'bad', 'code: ' + errCode(e) + ' — ' + fbErr(e));
   }
 }
 $('btn-refresh-users').addEventListener('click', loadUsers);
@@ -1247,6 +1312,7 @@ async function loadFiles(){
     }
     $('files-state').textContent = lastFiles.length + ' file' + (lastFiles.length === 1 ? '' : 's');
     $('st-files').textContent = String(lastFiles.length);
+    $('tab-n-files').textContent = String(lastFiles.length);
     if (!lastFiles.length){
       body.innerHTML = '<tr><td colspan="3" class="empty">No cloud uploads yet.</td></tr>';
       return;
@@ -1277,10 +1343,10 @@ async function loadFiles(){
       if (!confirm('Delete ' + f.path + ' from Storage? This cannot be undone.')) return;
       try {
         await deleteObject(ref(fb.storage, f.path));
-        toast('Deleted ' + f.path, 'ok');
+        banner('File deleted', 'ok', f.path);
         loadFiles();
       } catch(e){
-        toast('Delete failed: ' + fbErr(e), 'bad');
+        banner('Delete failed', 'bad', 'code: ' + errCode(e) + ' — ' + fbErr(e));
       }
     });
     lockZones();
@@ -1288,6 +1354,7 @@ async function loadFiles(){
     $('files-state').textContent = 'error';
     body.innerHTML = '<tr><td colspan="3" class="empty">' + esc(fbErr(e)) + '<br>Storage rules must allow list on uploads/**. ' +
       'Admin delete also needs a firestore lookup in the rules.</td></tr>';
+    banner('Cannot list cloud files', 'bad', 'code: ' + errCode(e) + ' — ' + fbErr(e));
   }
 }
 $('btn-refresh-files').addEventListener('click', loadFiles);
@@ -1296,47 +1363,49 @@ $('btn-refresh-files').addEventListener('click', loadFiles);
 let tgDoc = null;
 function renderTelegram(d){
   tgDoc = d || {};
-  $('tg-token').value = tgDoc.botToken || '';
-  $('tg-chat').value = tgDoc.chatId || '';
-  $('tg-message').value = tgDoc.startupMessage || '';
+  if (document.activeElement !== $('tg-token')) $('tg-token').value = tgDoc.botToken || '';
+  if (document.activeElement !== $('tg-chat')) $('tg-chat').value = tgDoc.chatId || '';
+  if (document.activeElement !== $('tg-message')) $('tg-message').value = tgDoc.startupMessage || '';
   $('tg-enabled').checked = tgDoc.enabled === true;
   $('tg-state').textContent = tgDoc.enabled === true ? 'enabled' : 'off';
 }
 
 $('btn-tg-save').addEventListener('click', async () => {
-  if (!isAdmin()) return toast('Only the admin can save settings.', 'bad');
-  if (!fb.db) return toast('No project connected.', 'bad');
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can save settings.');
   const token = $('tg-token').value.trim();
   const chatId = $('tg-chat').value.trim();
-  const msg = $('tg-msg');
   if (!token || !chatId){
-    msg.textContent = 'The bot token and chat id are both required.';
-    msg.style.color = 'var(--bad)';
+    banner('Not saved', 'bad', 'The bot token and chat id are both required.');
     return;
   }
+  const btn = $('btn-tg-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    await setDoc(doc(fb.db, 'settings', 'telegram'), {
+    await saveVerified('settings', 'telegram', {
       botToken: token,
       chatId: chatId,
       enabled: $('tg-enabled').checked,
       startupMessage: $('tg-message').value.trim(),
       updatedAt: serverTimestamp()
-    }, { merge:true });
-    msg.textContent = 'Saved to settings/telegram. Your server reads this document. This page sends nothing.';
-    msg.style.color = 'var(--ok)';
-    toast('Telegram settings saved.', 'ok');
+    }, ['botToken','chatId','enabled','startupMessage']);
+    $('tg-msg').textContent = 'Saved to settings/telegram and read back. Your server reads this document.';
+    $('tg-msg').style.color = 'var(--ok)';
     $('tg-state').textContent = $('tg-enabled').checked ? 'enabled' : 'off';
+    saveOk('settings/telegram', 'enabled=' + String($('tg-enabled').checked) + ' · chatId=' + chatId);
   } catch(e){
-    msg.textContent = 'Save failed: ' + fbErr(e);
-    msg.style.color = 'var(--bad)';
+    $('tg-msg').textContent = 'Save failed: ' + fbErr(e);
+    $('tg-msg').style.color = 'var(--bad)';
+    saveBad('settings/telegram', e);
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Save settings';
   }
 });
 
 /* --------------------------------- overview -------------------------------- */
 async function renderOverview(){
   const box = $('ov-detail');
-  $('st-projects').textContent = String(projects.length);
-  if (!fb.cfg || !isAdmin()){
+  if (!fb.cfg){ box.innerHTML = '<div class="empty">No project connected.</div>'; return; }
+  if (!isAdmin()){
     box.innerHTML = '<div class="empty">Admin sign-in needed for details.</div>';
     return;
   }
@@ -1348,9 +1417,10 @@ async function renderOverview(){
   } catch(e){ /* count is optional */ }
 
   const s = serverDoc || {};
+  $('ov-state').textContent = 'connected · ' + fb.cfg.projectId;
   box.innerHTML =
     '<div style="display:flex;flex-direction:column;gap:7px" class="mono small">' +
-      '<div><span style="color:var(--ink-3)">admin email</span> · ' + esc(adminEmail || '—') + '</div>' +
+      '<div><span style="color:var(--ink-3)">admin email</span> · ' + esc(adminEmail || ('owner fallback: ' + OWNER_EMAIL)) + '</div>' +
       '<div><span style="color:var(--ink-3)">project</span> · ' + esc(fb.cfg.projectId) + '</div>' +
       '<div><span style="color:var(--ink-3)">firestore</span> · ' + esc(connState) + '</div>' +
       '<div><span style="color:var(--ink-3)">server</span> · ' + esc(s.url || 'not set') + '</div>' +
@@ -1358,27 +1428,47 @@ async function renderOverview(){
       '<div><span style="color:var(--ink-3)">terminal exec</span> · ' + esc(accessDoc && accessDoc.globalEnabled === true ? 'OPEN' : 'RESTRICTED') + '</div>' +
       '<div><span style="color:var(--ink-3)">users seen</span> · ' + users + '</div>' +
       '<div><span style="color:var(--ink-3)">cloud files</span> · ' + lastFiles.length + '</div>' +
-      '<div><span style="color:var(--ink-3)">saved projects</span> · ' + projects.length + '</div>' +
     '</div>';
 }
+
+/* ----------------------------------- tabs ---------------------------------- */
+function showTab(name, save){
+  const keys = ['overview','server','access','firebase','users','files','telegram'];
+  if (!keys.includes(name)) name = 'overview';
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + name));
+  if (save !== false){ try { localStorage.setItem(LS_TAB, name); } catch(e){} }
+  if (name === 'overview') renderOverview();
+}
+$('tabbar').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab');
+  if (!b) return;
+  showTab(b.dataset.tab);
+});
+$('tabbar').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+  const next = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+  e.preventDefault();
+  tabs[next].focus();
+  showTab(tabs[next].dataset.tab);
+});
 
 /* ---------------------------------- boot ---------------------------------- */
 (async function boot(){
   $('server-script').textContent = SERVER_SCRIPT;
-  fillForm({});
+  renderFirebaseTab();
   renderAccount();
   renderBadges();
-  renderProjects();
   renderAccess();
   renderServerSettings();
   renderOverview();
+  let saved = 'overview';
+  try { saved = localStorage.getItem(LS_TAB) || 'overview'; } catch(e){}
+  showTab(saved, false);
 
-  if (!projects.length){
-    toast('No Firebase project saved. Add one in the projects panel.', 'bad');
-    return;
-  }
-  if (!activeId || !projects.some(p => p.id === activeId)) activeId = projects[0].id;
-  await activate(activeId);
+  await activate(firebaseConfig.projectId);
   renderOverview();
 })();
 </script>
