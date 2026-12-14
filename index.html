@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cloud Console — Firebase terminal</title>
+<meta name="description" content="Cloud Console — a browser terminal for your own server. Owner: Jahidul hasan Jiyad." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a1230'/%3E%3Cpath d='M8 11l5 5-5 5' stroke='%23c8102e' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 21h8' stroke='%23e3b061' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+/* ---------------------------------- theme --------------------------------- */
+:root{
+  --navy-950:#060b1c; --navy-900:#080f26; --navy-800:#0a1230; --navy-700:#0d1a3a;
+  --navy-600:#112246; --navy-500:#152b55;
+  --line:#1b2f5c; --line-soft:#142546; --hair:#2b4c8a;
+  --ink:#e9eefb; --ink-2:#b4c3e0; --ink-3:#7b8db3;
+  --crimson:#c8102e; --crimson-hi:#e03550; --oxblood:#6d0b1c;
+  --amber:#e3b061; --amber-soft:rgba(227,176,97,.3);
+  --ok:#3ecf9a; --warn:#f0b354; --bad:#ff7a7a;
+  --r:10px;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;font-family:var(--sans);color:var(--ink);background:var(--navy-900);
+  background-image:
+    radial-gradient(1100px 620px at 12% -12%, #12264f 0%, transparent 62%),
+    radial-gradient(760px 480px at 102% -6%, rgba(200,16,46,.16) 0%, transparent 58%),
+    linear-gradient(180deg,#0a1230 0%,#080f26 55%,#060b1c 100%);
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;line-height:1.5;
+}
+::selection{background:rgba(200,16,46,.45);color:#fff}
+h1,h2,h3{margin:0;font-weight:600}
+a{color:var(--amber);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{width:100%;max-width:1420px;margin:0 auto;padding:0 18px}
+
+/* --------------------------------- header --------------------------------- */
+header.top{
+  position:sticky;top:0;z-index:30;background:rgba(8,15,38,.85);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(227,176,97,.12);
+}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.brand .logo{
+  width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+  font-family:var(--mono);font-size:13px;color:#ffe6bd;
+  background:linear-gradient(155deg,var(--crimson) 0%,var(--oxblood) 100%);
+  box-shadow:inset 0 0 0 1px rgba(227,176,97,.5), 0 8px 20px -10px rgba(200,16,46,.9);
+}
+.brand b{color:var(--crimson-hi);font-weight:700}
+.badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.badge{
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-2);
+  padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(17,34,70,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.badge b{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:0 0 auto}
+.badge.ok .dot{background:var(--ok);box-shadow:0 0 8px rgba(62,207,154,.8)}
+.badge.warn .dot{background:var(--warn);box-shadow:0 0 8px rgba(240,179,84,.75)}
+.badge.bad{border-color:rgba(200,16,46,.55);color:#ffc9d2;background:rgba(109,11,28,.35)}
+.badge.bad .dot{background:var(--crimson-hi);box-shadow:0 0 10px rgba(224,53,80,.9)}
+.spacer{flex:1 1 auto}
+
+/* --------------------------------- buttons -------------------------------- */
+.btn{
+  font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);
+  background:linear-gradient(180deg,var(--navy-600),var(--navy-700));
+  border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:.16s ease;
+}
+.btn:hover{border-color:var(--hair);background:linear-gradient(180deg,var(--navy-500),var(--navy-600));transform:translateY(-1px)}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.btn.primary{
+  background:linear-gradient(180deg,var(--crimson) 0%,var(--oxblood) 100%);
+  border-color:rgba(227,176,97,.45);
+  box-shadow:0 10px 24px -14px rgba(200,16,46,.95), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.btn.primary:hover{background:linear-gradient(180deg,#d81639 0%,#7d0d20 100%);border-color:rgba(227,176,97,.7)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.ghost:hover{background:rgba(43,76,138,.18)}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn.danger{color:#ffd0d7;border-color:rgba(200,16,46,.45);background:rgba(109,11,28,.32)}
+.btn.danger:hover{background:rgba(140,14,36,.5)}
+
+/* --------------------------------- layout --------------------------------- */
+main{padding:20px 0 64px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:18px;align-items:start}
+@media (max-width:940px){ .grid{grid-template-columns:1fr} }
+.panel{
+  background:linear-gradient(180deg,rgba(13,26,58,.96),rgba(9,16,42,.96));
+  border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:0 24px 60px -46px #000, inset 0 1px 0 rgba(255,255,255,.035);
+  overflow:hidden;
+}
+.panel + .panel{margin-top:16px}
+.panel-head{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:11px 14px;border-bottom:1px solid var(--line-soft);
+  background:linear-gradient(180deg,rgba(21,43,85,.55),rgba(17,34,70,.2));
+}
+.panel-head h2{
+  font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--crimson-hi);font-weight:700;text-shadow:0 0 16px rgba(224,53,80,.35);
+}
+.panel-head .sub{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.panel-body{padding:14px}
+.hint{font-size:12px;color:var(--ink-3);line-height:1.55}
+.gold-rule{height:1px;background:linear-gradient(90deg,transparent,var(--amber-soft),transparent);border:0;margin:12px 0}
+
+/* --------------------------------- terminal -------------------------------- */
+.term .term-out{
+  font-family:var(--mono);font-size:12.6px;line-height:1.6;
+  padding:14px;height:clamp(300px,44vh,500px);overflow-y:auto;overscroll-behavior:contain;
+  background:
+    radial-gradient(700px 300px at 100% 0,rgba(200,16,46,.06),transparent 70%),
+    linear-gradient(180deg,rgba(6,11,28,.65),rgba(8,15,38,.35));
+  scrollbar-width:thin;scrollbar-color:var(--navy-500) transparent;
+}
+.term-out::-webkit-scrollbar{width:9px}
+.term-out::-webkit-scrollbar-thumb{background:var(--navy-500);border-radius:8px}
+.ln{white-space:pre-wrap;word-break:break-word;animation:fi .12s ease-out}
+@keyframes fi{from{opacity:0;transform:translateY(1px)}to{opacity:1;transform:none}}
+.ln.cmd{color:var(--ink);margin-top:8px}
+.ln.cmd .p{color:var(--crimson-hi)}
+.ln.dim{color:var(--ink-3)}
+.ln.err{color:var(--bad)}
+.ln.ok{color:var(--ok)}
+.ln.warn{color:var(--warn)}
+.ln.amber{color:var(--amber)}
+.ln.kv{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;color:var(--ink-2)}
+.ln.kv .k{color:var(--ink-3)}
+.ln.kv .v{color:var(--ink);word-break:break-all}
+.ln a{color:var(--amber);text-decoration:underline}
+pre.tbl{margin:4px 0;font-family:var(--mono);font-size:12.2px;line-height:1.6;color:var(--ink-2);white-space:pre-wrap}
+pre.tbl b{color:var(--amber);font-weight:600}
+.hl{color:var(--crimson-hi);font-weight:700;letter-spacing:.1em;font-size:11px;text-transform:uppercase;margin:8px 0 2px}
+.hl.lc{text-transform:none;letter-spacing:.02em;font-size:12px;color:var(--amber)}
+
+.prompt-line{
+  display:flex;align-items:center;gap:10px;padding:11px 14px;
+  border-top:1px solid var(--line-soft);background:rgba(10,18,48,.85);
+  font-family:var(--mono);font-size:13px;
+}
+.ps1{color:var(--ink-3);white-space:nowrap;max-width:56%;overflow:hidden;text-overflow:ellipsis}
+.ps1 .u{color:var(--ink-2)}
+.ps1 .h{color:var(--amber)}
+.ps1 .c{color:var(--crimson-hi);font-weight:700}
+#cmd{
+  flex:1 1 auto;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--ink);font-family:var(--mono);font-size:13px;caret-color:var(--crimson-hi);
+  padding:2px 0;
+}
+#cmd::placeholder{color:var(--ink-3)}
+.prompt-line.locked{box-shadow:inset 0 0 0 1px rgba(200,16,46,.35)}
+
+/* --------------------------------- tables ---------------------------------- */
+.table-wrap{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px}
+.table th{text-align:left;color:var(--ink-3);font-weight:500;padding:6px;border-bottom:1px solid var(--line);letter-spacing:.06em;text-transform:uppercase;font-size:10px}
+.table td{padding:7px 6px;border-bottom:1px solid var(--line-soft);color:var(--ink-2);word-break:break-all;vertical-align:middle}
+.table tr:last-child td{border-bottom:0}
+.table td.num{text-align:right;white-space:nowrap}
+.table td.acts{text-align:right;white-space:nowrap}
+.pathbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.pathbar .path{font-family:var(--mono);font-size:11.5px;color:var(--amber);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 120px}
+
+/* ----------------------------------- forms --------------------------------- */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-family:var(--mono)}
+input[type=text],input[type=email],input[type=password],textarea,select{
+  width:100%;font-family:var(--mono);font-size:12.5px;color:var(--ink);
+  background:rgba(6,11,28,.75);border:1px solid var(--line);border-radius:7px;
+  padding:9px 10px;outline:0;transition:.15s ease;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(227,176,97,.12)}
+input::placeholder,textarea::placeholder{color:#54678e}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > .btn{flex:0 0 auto}
+
+/* ---------------------------------- lists ---------------------------------- */
+.item{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;flex-wrap:wrap;
+  border:1px solid var(--line-soft);border-radius:8px;background:rgba(17,34,70,.34);transition:.15s ease;
+}
+.item:hover{border-color:var(--line);background:rgba(21,43,85,.5)}
+.item.active{border-color:rgba(200,16,46,.6);background:rgba(109,11,28,.24);box-shadow:inset 0 0 0 1px rgba(227,176,97,.16)}
+.item .meta{min-width:0;flex:1 1 150px}
+.item .meta b{display:block;font-size:12.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta span{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:8px}
+.empty{font-size:12px;color:var(--ink-3);padding:10px 2px;font-family:var(--mono)}
+.tag{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.tag.on{color:#ffdbe1;border-color:rgba(200,16,46,.6);background:rgba(109,11,28,.4)}
+.tag.gold{color:#f7e2b9;border-color:rgba(227,176,97,.5);background:rgba(227,176,97,.1)}
+.mono{font-family:var(--mono)}
+.small{font-size:11px}
+.notice{border:1px solid rgba(227,176,97,.35);background:rgba(227,176,97,.07);border-radius:9px;padding:11px 13px;font-size:12px;color:#f4e3c4;line-height:1.55}
+.notice.bad{border-color:rgba(200,16,46,.5);background:rgba(109,11,28,.3);color:#ffd4da}
+.notice.ok{border-color:rgba(62,207,154,.4);background:rgba(62,207,154,.08);color:#c8f4e4}
+
+/* --------------------------------- dropzone -------------------------------- */
+.dropzone{
+  margin:0 0 12px;padding:14px;border:1px dashed var(--hair);border-radius:9px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:rgba(17,34,70,.3);transition:.16s ease;cursor:pointer;
+}
+.dropzone:hover{border-color:var(--amber);background:rgba(21,43,85,.45)}
+.dropzone.drag{border-color:var(--crimson-hi);background:rgba(109,11,28,.3);box-shadow:inset 0 0 26px rgba(200,16,46,.22)}
+.dropzone .dz-icon{
+  width:34px;height:34px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+  border:1px solid rgba(227,176,97,.4);color:var(--amber);background:rgba(227,176,97,.08);
+  font-family:var(--mono);
+}
+.dropzone .dz-text{font-size:12.5px;color:var(--ink-2);min-width:0}
+.dropzone .dz-text b{color:var(--ink)}
+.dropzone .dz-text span{color:var(--ink-3);font-size:11.5px}
+.upload-progress{width:100%;display:none;gap:9px;align-items:center;margin-top:8px}
+.upload-progress.on{display:flex}
+.bar{flex:1 1 auto;height:6px;border-radius:99px;background:var(--navy-600);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--crimson),var(--amber));transition:width .18s ease}
+.pct{font-family:var(--mono);font-size:11px;color:var(--amber);min-width:38px;text-align:right}
+footer{border-top:1px solid var(--line-soft);padding:16px 0 34px;color:var(--ink-3);font-size:11.5px}
+footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:640px){
+  .term .term-out{height:52vh}
+  .topbar{gap:8px}
+  .brand{font-size:14px}
+  .panel-body{padding:12px}
+  #cmd,.prompt-line{font-size:14px}
+  .table{font-size:11px}
+  pre.tbl{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand"><span class="logo">&gt;_</span><span>Cloud <b>Console</b></span></div>
+    <div class="badges">
+      <span class="badge" id="b-project" title="Active Firebase project"><span class="dot"></span>project: <b>none</b></span>
+      <span class="badge" id="b-user" title="Signed-in user"><span class="dot"></span>user: <b>anonymous</b></span>
+      <span class="badge bad" id="b-access" title="Terminal access state"><span class="dot"></span>LOCKED</span>
+      <span class="badge" id="b-server" title="Owner's server"><span class="dot"></span>server: none</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost sm" id="btn-theme" title="Cycle accent theme">Accent</button>
+    <a class="btn ghost sm" href="admin.html">Admin</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <!-- ============================== terminal ============================== -->
+    <div>
+      <section class="panel term">
+        <div class="panel-head">
+          <h2>Terminal</h2>
+          <span class="sub" id="term-status">no server connected</span>
+        </div>
+        <div class="term-out" id="out" tabindex="0" aria-live="polite"></div>
+        <div class="prompt-line" id="promptline">
+          <span class="ps1" id="ps1"><span class="u">cloud</span>@<span class="h">none</span>:<span class="c">~</span></span>
+          <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type help and press Enter" aria-label="Terminal command" />
+        </div>
+      </section>
+
+      <!-- ============================ server files ============================ -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Server files</h2>
+          <span class="sub" id="srv-state">no server</span>
+        </div>
+        <div class="panel-body">
+          <div class="pathbar">
+            <span class="path" id="srv-path">~</span>
+            <button class="btn sm ghost" id="btn-srv-up" title="Go to the parent folder">Up</button>
+            <button class="btn sm ghost" id="btn-srv-refresh">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th></th></tr></thead>
+              <tbody id="srv-body"><tr><td colspan="4" class="empty">No server connected.</td></tr></tbody>
+            </table>
+          </div>
+          <p class="hint" style="margin:10px 0 0">These are real files in your working folder on the owner's server (GET /ls, /cat, POST /rm).</p>
+        </div>
+      </section>
+
+      <!-- ============================= cloud upload =========================== -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Cloud upload</h2>
+          <span class="sub" id="files-count">0 files</span>
+        </div>
+        <div class="panel-body">
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload a file to Firebase Storage">
+            <span class="dz-icon">↑</span>
+            <div class="dz-text">
+              <b>Drop a file here</b> or click to pick one<br />
+              <span>Goes to Firebase Storage at uploads/&lt;uid&gt;/&lt;name&gt; — not to the server</span>
+            </div>
+            <input type="file" id="filepicker" multiple hidden />
+            <div class="upload-progress" id="progress">
+              <div class="bar"><i id="bar"></i></div>
+              <span class="pct" id="pct">0%</span>
+            </div>
+          </div>
+          <div class="pathbar">
+            <span class="path" id="files-scope">Sign in to see your uploads.</span>
+            <button class="btn sm ghost" id="btn-refresh-files">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>File</th><th>Size</th><th></th></tr></thead>
+              <tbody id="filelist"><tr><td colspan="3" class="empty">No files yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =============================== sidebar ============================== -->
+    <div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Server connection</h2>
+          <span class="sub" id="conn-state">checking</span>
+        </div>
+        <div class="panel-body" id="conn-body">
+          <div class="empty">Loading settings/server…</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Firebase project</h2>
+          <span class="sub" id="cfg-state">not saved</span>
+        </div>
+        <div class="panel-body">
+          <p class="hint" style="margin:0 0 12px">Add a project config from the Firebase console (Project settings → Your apps → Web app → SDK setup). Saved on this device only.</p>
+          <form id="cfg-form" autocomplete="off">
+            <div class="field"><label for="f-name">Label (optional)</label><input type="text" id="f-name" placeholder="Main project" /></div>
+            <div class="field"><label for="f-apiKey">apiKey *</label><input type="text" id="f-apiKey" placeholder="AIza..." required /></div>
+            <div class="field"><label for="f-authDomain">authDomain *</label><input type="text" id="f-authDomain" placeholder="my-app.firebaseapp.com" required /></div>
+            <div class="field"><label for="f-projectId">projectId *</label><input type="text" id="f-projectId" placeholder="my-app" required /></div>
+            <div class="field"><label for="f-storageBucket">storageBucket</label><input type="text" id="f-storageBucket" placeholder="my-app.appspot.com" /></div>
+            <div class="field"><label for="f-messagingSenderId">messagingSenderId</label><input type="text" id="f-messagingSenderId" placeholder="1234567890" /></div>
+            <div class="field"><label for="f-appId">appId *</label><input type="text" id="f-appId" placeholder="1:1234:web:abcd" required /></div>
+            <div class="row">
+              <button class="btn primary" type="submit">Save &amp; connect</button>
+              <button class="btn ghost" type="button" id="btn-reset-cfg">Clear form</button>
+            </div>
+            <div class="hint" id="cfg-msg" style="margin-top:9px"></div>
+          </form>
+          <hr class="gold-rule" />
+          <div class="hint" style="margin-bottom:8px">Saved projects</div>
+          <div class="list" id="project-list"><div class="empty">No projects saved.</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Quick start</h2></div>
+        <div class="panel-body">
+          <pre class="tbl" style="margin:0">help
+whoami
+ls -la
+node -v
+git status
+npm install express
+cat README.md</pre>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Cloud Console · owner Jahidul hasan Jiyad · static site, no server code here</span>
+    <span class="mono">commands run on the owner's server</span>
+  </div>
+</footer>
+
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getStorage, ref, uploadBytesResumable, getDownloadURL, listAll, getMetadata } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
+
+/* ------------------------------- tiny helpers ------------------------------ */
+const $ = (id) => document.getElementById(id);
+const outEl = $('out');
+const cmdEl = $('cmd');
+const LS_PROJECTS = 'cc.projects.v1';
+const LS_ACTIVE = 'cc.active.v1';
+const LS_THEME = 'cc.accent.v1';
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function bytes(n){
+  if (n === null || n === undefined) return '—';
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  if (n < 1073741824) return (n/1048576).toFixed(1) + ' MB';
+  return (n/1073741824).toFixed(2) + ' GB';
+}
+function safeName(name){ return String(name).replace(/[^\w.\-]+/g, '_').slice(0, 120) || 'file'; }
+function shortTime(v){
+  if (!v) return '—';
+  try {
+    const d = v.toDate ? v.toDate() : new Date(v);
+    if (isNaN(d)) return String(v);
+    return d.toLocaleString([], { hour12:false, month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+  } catch(e){ return String(v); }
+}
+
+function print(text, cls){ return printHTML(esc(text), cls); }
+function printHTML(html, cls){
+  const d = document.createElement('div');
+  d.className = 'ln ' + (cls || '');
+  d.innerHTML = html;
+  outEl.appendChild(d);
+  while (outEl.childElementCount > 900) outEl.removeChild(outEl.firstElementChild);
+  outEl.scrollTop = outEl.scrollHeight;
+  return d;
+}
+/* real output keeps its own spacing, so it goes in as text, not HTML */
+function printBlock(text, cls){
+  const clean = String(text).replace(/\s+$/, '');
+  if (!clean) return null;
+  const d = document.createElement('div');
+  d.className = 'ln ' + (cls || '');
+  d.textContent = clean;
+  outEl.appendChild(d);
+  while (outEl.childElementCount > 900) outEl.removeChild(outEl.firstElementChild);
+  outEl.scrollTop = outEl.scrollHeight;
+  return d;
+}
+function printKV(k, v){ return printHTML('<span class="k">' + esc(k) + '</span><span class="v">' + esc(String(v)) + '</span>', 'kv'); }
+function printCmd(raw){ return printHTML('<span class="p">›</span> ' + esc(raw), 'cmd'); }
+function printErr(msg){ print('✖ ' + msg, 'err'); }
+function printOk(msg){ print('✔ ' + msg, 'ok'); }
+
+/* --------------------------------- state ---------------------------------- */
+let projects = loadProjects();
+let activeId = localStorage.getItem(LS_ACTIVE) || (projects[0] ? projects[0].id : null);
+let fb = { app:null, auth:null, db:null, storage:null, cfg:null };
+let user = null;
+let unsubAuth = null;
+let unsubAccess = null;
+let access = { allow:false, doc:null };
+let server = null;          // { url, secret, lastChecked, lastStatus } from settings/server
+let serverState = 'none';   // none | locked | ready | error
+let serverErr = '';
+let srvPath = '.';
+let bootedAt = Date.now();
+let cmdCount = 0;
+
+function loadProjects(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_PROJECTS) || '[]');
+    return Array.isArray(raw) ? raw.filter(p => p && p.id) : [];
+  } catch(e){ return []; }
+}
+function saveProjects(){ localStorage.setItem(LS_PROJECTS, JSON.stringify(projects)); }
+
+/* -------------------------------- theming --------------------------------- */
+const ACCENTS = {
+  oxblood: { '--crimson':'#c8102e', '--crimson-hi':'#e03550', '--oxblood':'#6d0b1c' },
+  crimson: { '--crimson':'#e11d3c', '--crimson-hi':'#ff4d68', '--oxblood':'#8a0f22' },
+  ember:   { '--crimson':'#b3341d', '--crimson-hi':'#e2573c', '--oxblood':'#6d1d0e' }
+};
+function applyAccent(name){
+  const set = ACCENTS[name] || ACCENTS.oxblood;
+  for (const [k, v] of Object.entries(set)) document.documentElement.style.setProperty(k, v);
+  localStorage.setItem(LS_THEME, name);
+}
+function cycleAccent(){
+  const keys = Object.keys(ACCENTS);
+  const cur = localStorage.getItem(LS_THEME) || 'oxblood';
+  const next = keys[(keys.indexOf(cur) + 1) % keys.length];
+  applyAccent(next);
+  print('Accent theme: ' + next + ' (dark mode only).', 'amber');
+}
+
+/* ------------------------------ firebase boot ------------------------------ */
+async function activate(id){
+  const cfg = projects.find(p => p.id === id);
+  if (!cfg){ printErr('No saved project with id ' + id + '. Use: config add'); return; }
+  activeId = cfg.id;
+  localStorage.setItem(LS_ACTIVE, cfg.id);
+
+  if (unsubAuth){ unsubAuth(); unsubAuth = null; }
+  if (unsubAccess){ unsubAccess(); unsubAccess = null; }
+  if (fb.app){ try { await deleteApp(fb.app); } catch(e){} }
+  fb = { app:null, auth:null, db:null, storage:null, cfg:null };
+  user = null;
+  access = { allow:false, doc:null };
+  server = null;
+  serverState = 'none';
+
+  try {
+    const app = initializeApp({
+      apiKey: cfg.apiKey,
+      authDomain: cfg.authDomain,
+      projectId: cfg.projectId,
+      storageBucket: cfg.storageBucket || (cfg.projectId + '.appspot.com'),
+      messagingSenderId: cfg.messagingSenderId || undefined,
+      appId: cfg.appId
+    }, 'cc-' + cfg.id);
+
+    fb = { app, auth:getAuth(app), db:getFirestore(app), storage:getStorage(app), cfg };
+    try { await setPersistence(fb.auth, browserLocalPersistence); } catch(e){}
+
+    unsubAuth = onAuthStateChanged(fb.auth, u => {
+      user = u || null;
+      if (user) touchUser();
+      onUserChange();
+    }, err => printErr('Auth listener failed: ' + authMsg(err)));
+
+    watchAccess();
+    renderBadges();
+    renderProjects();
+    refreshFiles();
+  } catch(e){
+    printErr('Could not initialise Firebase for "' + cfg.projectId + '": ' + (e.message || e));
+    print('Check the apiKey, authDomain and appId in the Firebase console.', 'dim');
+  }
+}
+
+async function watchAccess(){
+  if (!fb.db) return;
+  unsubAccess = onSnapshot(doc(fb.db, 'settings', 'terminal'), snap => {
+    access.doc = snap.exists() ? snap.data() : null;
+    evaluateAccess();
+    renderBadges();
+    notifyAccessChange();
+    loadServer();
+  }, err => {
+    access.doc = null;
+    evaluateAccess();
+    renderBadges();
+    renderServer();
+    if (err.code === 'permission-denied'){
+      printErr('Access check blocked: Firestore rules deny reads on settings/terminal.');
+    } else {
+      printErr('Access check failed: ' + fbErr(err));
+    }
+  });
+}
+let lastAccessKey = '';
+function notifyAccessChange(){
+  const key = accessKey();
+  if (key === lastAccessKey) return;
+  lastAccessKey = key;
+  if (!fb.cfg) return;
+  if (key === 'LOCKED'){
+    print('');
+    print('⛔ Terminal exec is locked.', 'warn');
+    print('Global exec is off and this account is not on the allow-list.', 'dim');
+    print('Ask the owner to turn on "Terminal exec for everyone" or add you. Type: access', 'dim');
+  } else {
+    print('Terminal exec: ' + key + ' — commands are allowed.', 'ok');
+  }
+}
+function accessKey(){
+  if (!fb.cfg) return 'NO PROJECT';
+  if (!access.doc) return 'LOCKED';
+  if (access.doc.globalEnabled === true) return 'OPEN';
+  return access.allow ? 'RESTRICTED' : 'LOCKED';
+}
+function evaluateAccess(){
+  const d = access.doc;
+  access.allow = false;
+  if (!d) return;
+  if (d.globalEnabled === true){ access.allow = true; return; }
+  if (!user) return;
+  const uids = Array.isArray(d.allowedUids) ? d.allowedUids.map(String) : [];
+  if (uids.includes(user.uid)){ access.allow = true; return; }
+  const emails = Array.isArray(d.allowedEmails) ? d.allowedEmails.map(e => String(e).toLowerCase()) : [];
+  if (user.email && emails.includes(user.email.toLowerCase())) access.allow = true;
+}
+
+function fbErr(e){
+  if (!e) return 'Unknown error';
+  const code = e.code || '';
+  const map = {
+    'permission-denied':'Permission denied by your Firestore rules.',
+    'unauthenticated':'You must sign in first.',
+    'not-found':'Document not found.',
+    'unavailable':'Firestore is unreachable. Check your connection.',
+    'failed-precondition':'Firestore needs an index or setup step. ' + (e.message||''),
+    'invalid-argument':'Invalid path or value. ' + (e.message||''),
+    'storage/unauthorized':'Permission denied by your Storage rules.',
+    'storage/retry-limit-exceeded':'Upload timed out. Try a smaller file.',
+    'storage/canceled':'Upload was cancelled.',
+    'storage/unknown':'Storage error. Check the bucket name and rules.'
+  };
+  return map[code] || ((code ? code + ' — ' : '') + (e.message || String(e)));
+}
+function authMsg(e){
+  const code = e && e.code ? e.code : '';
+  const map = {
+    'auth/invalid-email':'That email address is not valid.',
+    'auth/user-not-found':'No account with that email on this project.',
+    'auth/wrong-password':'Wrong password.',
+    'auth/invalid-credential':'Email or password is wrong, or the account does not exist.',
+    'auth/missing-password':'The password is empty.',
+    'auth/too-many-requests':'Too many attempts. Try again in a minute.',
+    'auth/network-request-failed':'Network error. Check your connection.',
+    'auth/operation-not-allowed':'Email/password sign-in is off. Enable it in Firebase console → Authentication → Sign-in method.',
+    'auth/unauthorized-domain':'This domain is not in Authentication → Settings → Authorized domains.',
+    'auth/invalid-api-key':'The apiKey is not valid. Copy the config again from the Firebase console.'
+  };
+  if (map[code]) return map[code];
+  if (code.includes('api-key-not-valid')) return 'The apiKey is not valid. Copy the config again from the Firebase console.';
+  const raw = e && e.message ? String(e.message) : String(e);
+  return (code ? code + ' — ' : '') + raw.replace(/^Firebase:\s*/, '').replace(/\s*\(([^)]+)\)\.?$/, '');
+}
+
+/* -------------------------------- presence -------------------------------- */
+async function touchUser(){
+  if (!fb.db || !user) return;
+  try {
+    await setDoc(doc(fb.db, 'users', user.uid), {
+      uid: user.uid, email: user.email || '', lastSeen: serverTimestamp()
+    }, { merge:true });
+  } catch(e){ /* rules may forbid this; not fatal */ }
+}
+
+function onUserChange(){
+  evaluateAccess();
+  renderBadges();
+  refreshFiles();
+  if (user){
+    print('');
+    printOk('Signed in as ' + (user.email || user.uid) + ' (' + user.uid + ')');
+    notifyAccessChange();
+  } else if (hadUser){
+    print('Signed out.', 'dim');
+    server = null;
+    serverState = 'none';
+    renderServer();
+    loadServerFiles();
+  }
+  hadUser = !!user;
+}
+let hadUser = false;
+
+/* ------------------------------ server settings ---------------------------- */
+async function loadServer(){
+  if (!fb.db) { server = null; serverState = 'none'; renderServer(); return; }
+  if (!user){
+    server = null;
+    serverState = serverErr ? 'error' : 'none';
+    renderServer();
+    return;
+  }
+  if (!access.allow){
+    server = null;
+    serverState = 'locked';
+    renderServer();
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(fb.db, 'settings', 'server'));
+    if (!snap.exists()){
+      server = null; serverState = 'none'; serverErr = '';
+    } else {
+      const d = snap.data() || {};
+      if (!d.url){ server = null; serverState = 'none'; }
+      else {
+        server = { url: String(d.url).replace(/\/+$/, ''), secret: String(d.secret || ''), lastChecked: d.lastChecked || null, lastStatus: d.lastStatus || '' };
+        serverState = 'ready';
+      }
+    }
+  } catch(e){
+    server = null;
+    serverState = 'error';
+    serverErr = fbErr(e);
+  }
+  renderServer();
+  loadServerFiles();
+}
+
+function renderServer(){
+  const badge = $('b-server');
+  badge.className = 'badge';
+  if (serverState === 'ready'){ badge.className = 'badge ok'; badge.innerHTML = '<span class="dot"></span>server: <b>' + esc(hostOf(server.url)) + '</b>'; }
+  else if (serverState === 'locked'){ badge.className = 'badge warn'; badge.innerHTML = '<span class="dot"></span>server: locked'; }
+  else if (serverState === 'error'){ badge.className = 'badge bad'; badge.innerHTML = '<span class="dot"></span>server: error'; }
+  else if (serverState === 'none'){ badge.className = 'badge'; badge.innerHTML = '<span class="dot"></span>server: none'; }
+
+  $('term-status').textContent = serverState === 'ready'
+    ? hostOf(server.url)
+    : serverState === 'locked' ? 'locked by access rules'
+    : serverState === 'error' ? 'cannot read settings/server'
+    : 'no server connected';
+
+  const box = $('conn-body');
+  const st = $('conn-state');
+  if (serverState === 'ready'){
+    st.textContent = 'configured';
+    box.innerHTML =
+      '<div class="row" style="justify-content:space-between"><span class="hint">API base URL</span><span class="tag gold">set</span></div>' +
+      '<div class="mono small" style="margin:4px 0 10px;word-break:break-all">' + esc(server.url) + '</div>' +
+      '<div class="row" style="justify-content:space-between"><span class="hint">Secret</span><span class="mono small">' + (server.secret ? '••••••' + esc(server.secret.slice(-3)) : 'not set') + '</span></div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint">Last admin check</span><span class="mono small">' + esc(shortTime(server.lastChecked)) + '</span></div>' +
+      '<div class="mono small" style="margin-top:4px;color:var(--ink-3)">' + esc(server.lastStatus || 'no result stored yet') + '</div>' +
+      '<hr class="gold-rule" />' +
+      '<p class="hint" style="margin:0">Commands run on the owner\'s server, in your own folder. The secret is readable by allowed signed-in users only.</p>';
+  } else if (serverState === 'locked'){
+    st.textContent = 'locked';
+    box.innerHTML = '<div class="notice">Your account cannot run commands, so the server key is hidden. Ask the owner for access.</div>';
+  } else if (serverState === 'error'){
+    st.textContent = 'error';
+    box.innerHTML = '<div class="notice bad">Cannot read settings/server: ' + esc(serverErr) + '<br>Firestore rules must allow a signed-in allowed user to read it.</div>';
+  } else if (!fb.cfg){
+    st.textContent = 'no project';
+    box.innerHTML = '<div class="empty">Connect a Firebase project first.</div>';
+  } else if (!user){
+    st.textContent = 'sign in';
+    box.innerHTML = '<div class="notice">Sign in above to run commands. The server key is only readable by signed-in users.</div>';
+  } else {
+    st.textContent = 'not set';
+    box.innerHTML = '<div class="notice">The admin has not set a server yet. Ask the owner to fill "My Server" in admin.html.</div>';
+  }
+}
+
+function hostOf(url){
+  try { return new URL(url).host; } catch(e){ return String(url); }
+}
+
+/* the one place that talks to the owner's server */
+function api(pathAndQuery, opts){
+  if (!server) return Promise.reject(new Error('server not connected — ask the admin to set the server URL'));
+  const base = server.url.replace(/\/+$/, '');
+  const headers = {
+    'X-Console-Secret': server.secret || '',
+    'X-Console-Uid': user ? user.uid : 'anon'
+  };
+  if (opts && opts.body) headers['Content-Type'] = 'application/json';
+  return fetch(base + pathAndQuery, Object.assign({}, opts, { headers }))
+    .then(async res => {
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch(e){ data = null; }
+      if (!res.ok){
+        const detail = (data && (data.error || data.message)) || text.slice(0, 300) || 'no body';
+        throw new Error('HTTP ' + res.status + ' — ' + detail);
+      }
+      if (data === null) throw new Error('the server did not return JSON');
+      return data;
+    });
+}
+
+/* ------------------------------ header render ------------------------------ */
+function renderBadges(){
+  const p = fb.cfg;
+  $('b-project').innerHTML = '<span class="dot"></span>project: <b>' + esc(p ? p.projectId : 'none') + '</b>';
+  $('b-project').classList.toggle('ok', !!p);
+
+  $('b-user').innerHTML = '<span class="dot"></span>user: <b>' + esc(user ? (user.email || user.uid) : 'anonymous') + '</b>';
+  $('b-user').classList.toggle('ok', !!user);
+
+  const a = $('b-access');
+  const key = accessKey();
+  a.className = 'badge ' + (key === 'OPEN' ? 'ok' : key === 'RESTRICTED' ? 'warn' : key === 'LOCKED' ? 'bad' : 'warn');
+  a.innerHTML = '<span class="dot"></span>' + key;
+
+  const ps1 = $('ps1');
+  ps1.innerHTML = '<span class="u">' + esc(user ? (user.email || 'user').split('@')[0] : 'cloud') + '</span>@' +
+    '<span class="h">' + esc(server ? hostOf(server.url) : (p ? p.projectId : 'none')) + '</span>:<span class="c">~</span>';
+  $('promptline').classList.toggle('locked', key === 'LOCKED');
+  cmdEl.placeholder = key === 'LOCKED' ? 'terminal locked — type help or access'
+    : !server ? 'no server — type help'
+    : 'type a command and press Enter';
+  renderServer();
+}
+
+/* ------------------------------ project panel ----------------------------- */
+function renderProjects(){
+  const box = $('project-list');
+  if (!projects.length){ box.innerHTML = '<div class="empty">No projects saved.</div>'; $('cfg-state').textContent = 'not saved'; return; }
+  $('cfg-state').textContent = fb.cfg ? 'connected' : 'not connected';
+  box.innerHTML = '';
+  projects.forEach(p => {
+    const active = fb.cfg && fb.cfg.id === p.id;
+    const row = document.createElement('div');
+    row.className = 'item' + (active ? ' active' : '');
+    row.innerHTML =
+      '<div class="meta"><b>' + esc(p.name || p.projectId) + '</b>' +
+      '<span>' + esc(p.projectId) + '</span></div>' +
+      (active ? '<span class="tag on">active</span>' : '<button class="btn sm ghost" data-activate="' + esc(p.id) + '">Use</button>') +
+      '<button class="btn sm danger" data-remove="' + esc(p.id) + '" title="Remove from this device">✕</button>';
+    box.appendChild(row);
+  });
+  box.querySelectorAll('[data-activate]').forEach(b => b.onclick = async () => {
+    await activate(b.dataset.activate);
+    printOk('Active project: ' + (fb.cfg ? fb.cfg.projectId : '?'));
+  });
+  box.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => removeProject(b.dataset.remove));
+}
+
+function readForm(){
+  return {
+    name: $('f-name').value.trim(),
+    apiKey: $('f-apiKey').value.trim(),
+    authDomain: $('f-authDomain').value.trim(),
+    projectId: $('f-projectId').value.trim(),
+    storageBucket: $('f-storageBucket').value.trim(),
+    messagingSenderId: $('f-messagingSenderId').value.trim(),
+    appId: $('f-appId').value.trim()
+  };
+}
+function fillForm(p){
+  $('f-name').value = p.name || '';
+  $('f-apiKey').value = p.apiKey || '';
+  $('f-authDomain').value = p.authDomain || '';
+  $('f-projectId').value = p.projectId || '';
+  $('f-storageBucket').value = p.storageBucket || '';
+  $('f-messagingSenderId').value = p.messagingSenderId || '';
+  $('f-appId').value = p.appId || '';
+}
+function resetForm(){ fillForm({}); $('cfg-msg').textContent = ''; }
+
+function saveConfigFromForm(){
+  const c = readForm();
+  if (!c.apiKey || !c.authDomain || !c.projectId || !c.appId){
+    $('cfg-msg').textContent = 'apiKey, authDomain, projectId and appId are required.';
+    $('cfg-msg').style.color = 'var(--bad)';
+    return null;
+  }
+  if (!/^[a-z0-9-]+$/.test(c.projectId)){
+    $('cfg-msg').textContent = 'projectId must look like my-app (lowercase letters, numbers, dashes).';
+    $('cfg-msg').style.color = 'var(--bad)';
+    return null;
+  }
+  const cfg = { ...c, id: c.projectId };
+  if (!cfg.storageBucket) cfg.storageBucket = cfg.projectId + '.appspot.com';
+  const i = projects.findIndex(p => p.id === cfg.id);
+  if (i >= 0) projects[i] = cfg; else projects.push(cfg);
+  saveProjects();
+  $('cfg-msg').textContent = 'Saved ' + cfg.projectId + '.';
+  $('cfg-msg').style.color = 'var(--ok)';
+  return cfg;
+}
+
+function removeProject(id){
+  projects = projects.filter(p => p.id !== id);
+  saveProjects();
+  if (activeId === id){
+    activeId = projects[0] ? projects[0].id : null;
+    if (activeId){ localStorage.setItem(LS_ACTIVE, activeId); activate(activeId); }
+    else { localStorage.removeItem(LS_ACTIVE); location.reload(); }
+  }
+  renderProjects();
+}
+
+/* ================================ commands ================================ */
+const HELP = `
+Every command except the local ones below is sent to the owner's server
+and runs there as a real shell command in your own folder.
+
+<b>LOCAL</b>
+  help                      this list
+  clear  (Ctrl+L)           clear the screen
+  theme [oxblood|crimson|ember]
+  config list | add | switch &lt;id&gt; | reload | remove &lt;id&gt;
+  login &lt;email&gt; &lt;password&gt;   Firebase Auth email + password
+  logout                    end the session
+  whoami                    current user and uid
+  who                       session summary
+  access                    terminal exec state for me
+  upload                    open the cloud upload file picker
+  files                     list the cloud files in Storage
+
+<b>ON THE SERVER</b>
+  anything else: ls, dir, cat, mkdir, touch, rm, npm install, npm ls,
+  pip install, pip list, python, node, git, and every other shell command.
+  It goes to POST /exec with a 30 s cutoff. Real stdout, stderr and exit
+  code are printed. Nothing is faked.
+`;
+
+const FREE = new Set(['help','?','man','clear','cls','theme','config','login','logout','whoami','who','access']);
+
+async function exec(raw){
+  const input = raw.trim();
+  if (!input) return;
+  cmdCount++;
+  printCmd(input);
+
+  const parts = input.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const rest = input.slice(parts[0].length).trim();
+
+  if (!FREE.has(cmd) && !access.allow){
+    printErr('Command rejected: terminal exec is LOCKED.');
+    print('Type: access  — or ask the owner to allow this account.', 'dim');
+    return;
+  }
+
+  try {
+    switch (cmd){
+      case 'help': case '?': case 'man':
+        printHTML('<div class="hl">Cloud Console commands</div><pre class="tbl">' + HELP + '</pre>');
+        return;
+      case 'clear': case 'cls':
+        outEl.innerHTML = '';
+        return;
+      case 'theme':
+        return cmdTheme(rest);
+      case 'config':
+        return cmdConfig(parts.slice(1));
+      case 'login':
+        return cmdLogin(rest);
+      case 'logout':
+        if (!fb.auth) return printErr('No Firebase project connected. Use: config add');
+        if (!user) return print('You are not signed in.', 'dim');
+        await signOut(fb.auth);
+        return printOk('Signed out.');
+      case 'whoami':
+        if (!user) return print('anonymous — not signed in. Use: login <email> <password>', 'dim');
+        printKV('email', user.email || '(none)');
+        printKV('uid', user.uid);
+        printKV('project', fb.cfg ? fb.cfg.projectId : '(none)');
+        printKV('server', server ? server.url : 'not connected');
+        return;
+      case 'who':
+        return cmdWho();
+      case 'access':
+        return cmdAccess();
+      case 'upload':
+        print('Opening the cloud upload file picker…', 'dim');
+        $('filepicker').click();
+        return;
+      case 'files':
+        return cmdFiles();
+      default:
+        return runOnServer(input);
+    }
+  } catch(e){
+    printErr(fbErr(e));
+  }
+}
+
+function cmdTheme(arg){
+  if (!arg){
+    const cur = localStorage.getItem(LS_THEME) || 'oxblood';
+    print('Accent: ' + cur + ' · dark mode only', 'amber');
+    print('Options: ' + Object.keys(ACCENTS).join(', '), 'dim');
+    return;
+  }
+  const name = arg.toLowerCase();
+  if (!ACCENTS[name]) return printErr('Unknown theme "' + arg + '". Options: ' + Object.keys(ACCENTS).join(', '));
+  applyAccent(name);
+  printOk('Accent set to ' + name + '.');
+}
+
+async function cmdConfig(args){
+  const sub = (args[0] || 'list').toLowerCase();
+  if (sub === 'list'){
+    if (!projects.length){ print('No projects saved. Use: config add', 'dim'); return; }
+    printHTML('<div class="hl">Saved projects</div>', '');
+    projects.forEach((p, i) => {
+      const active = fb.cfg && fb.cfg.id === p.id;
+      print((active ? '▸ ' : '  ') + String(i + 1) + '. ' + (p.name || p.projectId) + '  [' + p.projectId + ']' + (active ? '  ← active' : ''), active ? 'ok' : '');
+    });
+    return;
+  }
+  if (sub === 'add'){
+    const json = args.slice(1).join(' ');
+    if (json){
+      let cfg;
+      try { cfg = JSON.parse(json); } catch(e){ return printErr('Bad JSON: ' + e.message); }
+      const need = ['apiKey','authDomain','projectId','appId'];
+      const miss = need.filter(k => !cfg[k]);
+      if (miss.length) return printErr('Missing fields: ' + miss.join(', '));
+      cfg.id = cfg.projectId;
+      cfg.storageBucket = cfg.storageBucket || cfg.projectId + '.appspot.com';
+      const i = projects.findIndex(p => p.id === cfg.id);
+      if (i >= 0) projects[i] = cfg; else projects.push(cfg);
+      saveProjects();
+      renderProjects();
+      await activate(cfg.id);
+      return printOk('Saved and connected: ' + cfg.projectId);
+    }
+    fillForm({});
+    $('f-apiKey').focus();
+    $('cfg-form').scrollIntoView({ behavior:'smooth', block:'center' });
+    return print('Fill the form on the right, then press Save & connect. Or: config add {"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}', 'dim');
+  }
+  if (sub === 'switch'){
+    const key = args[1];
+    if (!key) return printErr('Use: config switch <projectId>');
+    let target = projects.find(p => p.id === key) || projects.find(p => (p.name || '').toLowerCase() === key.toLowerCase());
+    if (!target && /^\d+$/.test(key)) target = projects[Number(key) - 1];
+    if (!target) return printErr('No saved project "' + key + '". Use: config list');
+    await activate(target.id);
+    return printOk('Active project: ' + target.projectId);
+  }
+  if (sub === 'reload'){
+    if (!fb.cfg) return printErr('Nothing to reload. Use: config add');
+    await activate(fb.cfg.id);
+    return printOk('Reloaded ' + fb.cfg.projectId + '.');
+  }
+  if (sub === 'remove' || sub === 'rm'){
+    const key = args[1];
+    if (!key) return printErr('Use: config remove <projectId>');
+    const p = projects.find(x => x.id === key);
+    if (!p) return printErr('No saved project "' + key + '".');
+    removeProject(p.id);
+    return printOk('Removed ' + p.projectId + ' from this device.');
+  }
+  printErr('Unknown config subcommand "' + sub + '". Use: list, add, switch, reload, remove');
+}
+
+async function cmdLogin(rest){
+  if (!fb.auth) return printErr('Connect a Firebase project first. Use: config add');
+  const m = rest.match(/^(\S+)\s+(.+)$/);
+  if (!m) return printErr('Use: login <email> <password>');
+  if (user) { print('Already signed in as ' + user.email + '. Run logout first.', 'dim'); return; }
+  const line = print('Signing in to ' + fb.cfg.projectId + '…', 'dim');
+  try {
+    await signInWithEmailAndPassword(fb.auth, m[1], m[2]);
+    line.remove();
+  } catch(e){
+    line.remove();
+    printErr('Login failed: ' + authMsg(e));
+  }
+}
+
+function cmdWho(){
+  printHTML('<div class="hl">Session</div>', '');
+  printKV('user', user ? (user.email || user.uid) : 'anonymous');
+  printKV('uid', user ? user.uid : '—');
+  printKV('project', fb.cfg ? fb.cfg.projectId : '—');
+  printKV('access', accessKey());
+  printKV('server', server ? server.url : (serverState === 'locked' ? 'hidden (locked)' : 'not connected'));
+  printKV('commands run', cmdCount);
+  printKV('session age', Math.round((Date.now() - bootedAt) / 1000) + 's');
+}
+
+function cmdAccess(){
+  const d = access.doc;
+  if (!fb.cfg) return printErr('Connect a Firebase project first. Use: config add');
+  if (!d) return print('No settings/terminal document yet. The owner must create it from admin.html. Locked until then.', 'warn');
+  printHTML('<div class="hl">Terminal access</div>', '');
+  printKV('globalEnabled', String(d.globalEnabled === true));
+  printKV('you', user ? (user.email || user.uid) : 'anonymous (no account)');
+  printKV('your uid', user ? user.uid : '—');
+  printKV('allow-list uids', (Array.isArray(d.allowedUids) ? d.allowedUids.length : 0) + ' entries');
+  printKV('allow-list emails', (Array.isArray(d.allowedEmails) ? d.allowedEmails.length : 0) + ' entries');
+  printKV('result', access.allow ? 'ALLOWED' : 'LOCKED');
+  if (!access.allow) print('Ask the owner to turn on global exec or add you. Changes apply live.', 'dim');
+  if (access.allow && !user) print('Sign in to read the server key. Anonymous users cannot run server commands.', 'dim');
+}
+
+/* -------------------------- run on the real server ------------------------- */
+async function runOnServer(command){
+  if (!fb.cfg) return printErr('No Firebase project connected. Use: config add');
+  if (!access.allow) return printErr('Command rejected: terminal exec is LOCKED.');
+  if (!user) return printErr('Sign in first — the server key is only readable by signed-in users. Use: login <email> <password>');
+  if (serverState === 'locked') return printErr('server not connected — your account cannot read the server settings.');
+  if (serverState === 'error') return printErr('server settings unavailable: ' + serverErr);
+  if (!server || !server.url) return printErr('server not connected — ask the admin to set the server URL');
+
+  const started = performance.now();
+  const line = print('running on ' + hostOf(server.url) + ' …', 'dim');
+  try {
+    const data = await api('/exec', {
+      method: 'POST',
+      body: JSON.stringify({ cmd: command, timeout: 30000 })
+    });
+    line.remove();
+    if (data.stdout) printBlock(data.stdout);
+    if (data.stderr) printBlock(data.stderr, 'err');
+    const ms = Math.round(performance.now() - started);
+    const code = typeof data.code === 'number' ? data.code : 0;
+    const bits = ['exit ' + code, ms + ' ms'];
+    if (data.cwd) bits.push(data.cwd);
+    print(bits.join(' · '), code === 0 ? 'dim' : 'err');
+    if (data.error) printErr(data.error);
+    loadServerFiles();
+  } catch(e){
+    line.remove();
+    printErr('server call failed: ' + e.message);
+    print('Check that the server runs, the URL and secret are right, CORS allows this origin, and that an https page uses an https server.', 'dim');
+  }
+}
+
+/* ------------------------------ server files ------------------------------ */
+function joinPath(dir, name){
+  if (dir === '.' || dir === '') return name;
+  return dir.replace(/\/+$/, '') + '/' + name;
+}
+function parentPath(dir){
+  if (dir === '.' || dir === '' || dir === '/') return '.';
+  const parts = dir.split('/').filter(Boolean);
+  parts.pop();
+  return parts.length ? parts.join('/') : '.';
+}
+
+async function loadServerFiles(){
+  const body = $('srv-body');
+  const state = $('srv-state');
+  $('srv-path').textContent = '~/' + (srvPath === '.' ? '' : srvPath);
+
+  if (!server || serverState !== 'ready'){
+    state.textContent = serverState === 'locked' ? 'locked' : serverState === 'error' ? 'error' : 'no server';
+    body.innerHTML = '<tr><td colspan="4" class="empty">' +
+      (serverState === 'locked' ? 'Your account cannot read the server settings.'
+       : serverState === 'error' ? 'Cannot read settings/server.'
+       : 'No server connected. The admin sets it in admin.html.') + '</td></tr>';
+    return;
+  }
+  state.textContent = 'loading…';
+  try {
+    const data = await api('/ls?path=' + encodeURIComponent(srvPath));
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    state.textContent = entries.length + ' item' + (entries.length === 1 ? '' : 's');
+    if (!entries.length){
+      body.innerHTML = '<tr><td colspan="4" class="empty">This folder is empty.</td></tr>';
+      return;
+    }
+    entries.sort((a, b) => (a.type === b.type ? String(a.name).localeCompare(String(b.name)) : a.type === 'dir' ? -1 : 1));
+    body.innerHTML = '';
+    entries.forEach(en => {
+      const tr = document.createElement('tr');
+      const isDir = en.type === 'dir';
+      tr.innerHTML =
+        '<td class="mono">' + (isDir ? '📁 ' : '') + esc(en.name) + '</td>' +
+        '<td class="num">' + (isDir ? '—' : esc(bytes(en.size))) + '</td>' +
+        '<td class="num">' + esc(shortTime(en.mtime)) + '</td>' +
+        '<td class="acts">' +
+          '<button class="btn sm ghost" data-' + (isDir ? 'open' : 'view') + '="' + esc(en.name) + '">' + (isDir ? 'Open' : 'View') + '</button> ' +
+          '<button class="btn sm danger" data-del="' + esc(en.name) + '">Delete</button>' +
+        '</td>';
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { srvPath = joinPath(srvPath, b.dataset.open); loadServerFiles(); });
+    body.querySelectorAll('[data-view]').forEach(b => b.onclick = () => viewServerFile(joinPath(srvPath, b.dataset.view)));
+    body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteServerFile(joinPath(srvPath, b.dataset.del), b.dataset.del));
+  } catch(e){
+    state.textContent = 'error';
+    body.innerHTML = '<tr><td colspan="4" class="empty">' + esc(e.message) + '</td></tr>';
+  }
+}
+
+async function viewServerFile(path){
+  printCmd('cat ' + path);
+  try {
+    const data = await api('/cat?path=' + encodeURIComponent(path));
+    if (data.content === '' || data.content === undefined) print('(empty file)', 'dim');
+    else printBlock(data.content);
+    if (data.truncated) print('(file cut at ' + bytes(data.limitBytes) + ')', 'warn');
+  } catch(e){
+    printErr('cat failed: ' + e.message);
+  }
+}
+
+async function deleteServerFile(path, label){
+  if (!confirm('Delete "' + label + '" on the server? This cannot be undone.')) return;
+  try {
+    await api('/rm', { method:'POST', body: JSON.stringify({ path: path, recursive: true }) });
+    printOk('Deleted ' + path + ' on the server.');
+    loadServerFiles();
+  } catch(e){
+    printErr('delete failed: ' + e.message);
+  }
+}
+
+async function cmdFiles(){
+  if (!fb.storage || !fb.cfg) return printErr('Connect a Firebase project first. Use: config add');
+  const line = print('Listing ' + storagePrefix() + ' …', 'dim');
+  try {
+    const res = await listAll(ref(fb.storage, storagePrefix()));
+    line.remove();
+    if (!res.items.length) return print('No cloud uploads for this account yet.', 'dim');
+    for (const it of res.items){
+      let size = null, url = '';
+      try { size = (await getMetadata(it)).size; } catch(e){}
+      try { url = await getDownloadURL(it); } catch(e){}
+      printHTML('<span class="ok">▸</span> <b>' + esc(it.name) + '</b><span class="dim">  ' + esc(bytes(size)) + '</span>' +
+        (url ? '<br>&nbsp;&nbsp;<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a>' : ''), '');
+    }
+  } catch(e){
+    line.remove();
+    printErr('files failed: ' + fbErr(e));
+  }
+}
+
+/* ------------------------------ cloud storage ----------------------------- */
+function storagePrefix(){ return 'uploads/' + (user ? user.uid : 'anonymous') + '/'; }
+
+async function refreshFiles(){
+  const box = $('filelist');
+  const scope = $('files-scope');
+  const count = $('files-count');
+  if (!fb.storage || !fb.cfg){
+    scope.textContent = 'Connect a Firebase project to see cloud uploads.';
+    box.innerHTML = '<tr><td colspan="3" class="empty">No files yet.</td></tr>';
+    count.textContent = '0 files';
+    return;
+  }
+  scope.textContent = storagePrefix();
+  try {
+    const res = await listAll(ref(fb.storage, storagePrefix()));
+    count.textContent = res.items.length + ' file' + (res.items.length === 1 ? '' : 's');
+    if (!res.items.length){
+      box.innerHTML = '<tr><td colspan="3" class="empty">No cloud uploads yet.</td></tr>';
+      return;
+    }
+    box.innerHTML = '';
+    for (const it of res.items){
+      let size = null, url = '';
+      try { size = (await getMetadata(it)).size; } catch(e){}
+      try { url = await getDownloadURL(it); } catch(e){}
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td class="mono">' + esc(it.name) + '</td><td class="num">' + esc(bytes(size)) + '</td>' +
+        '<td class="acts">' + (url ? '<a class="btn sm ghost" href="' + esc(url) + '" target="_blank" rel="noopener">Open</a>' : '<span class="tag">no URL</span>') + '</td>';
+      box.appendChild(tr);
+    }
+  } catch(e){
+    scope.textContent = 'list failed: ' + fbErr(e);
+    box.innerHTML = '<tr><td colspan="3" class="empty">Permission denied. Check Storage rules for uploads/**.</td></tr>';
+  }
+}
+
+function uploadOne(file){
+  return new Promise(resolve => {
+    if (!fb.storage || !fb.cfg){
+      printErr('Connect a Firebase project first. Use: config add');
+      return resolve(false);
+    }
+    const path = storagePrefix() + safeName(file.name);
+    const task = uploadBytesResumable(ref(fb.storage, path), file, { contentType: file.type || 'application/octet-stream' });
+    const head = print('↑ uploading ' + file.name + '  (' + bytes(file.size) + ')', 'dim');
+    const bar = $('bar'), pct = $('pct'), wrap = $('progress');
+    wrap.classList.add('on');
+
+    task.on('state_changed', snap => {
+      const p = Math.round((snap.bytesTransferred / (snap.totalBytes || 1)) * 100);
+      bar.style.width = p + '%';
+      pct.textContent = p + '%';
+    }, err => {
+      wrap.classList.remove('on');
+      head.remove();
+      printErr('Upload failed: ' + fbErr(err));
+      if (err.code === 'storage/unauthorized') print('Storage rules must allow write on uploads/<uid>/** for the signed-in user.', 'dim');
+      resolve(false);
+    }, async () => {
+      wrap.classList.remove('on');
+      bar.style.width = '0%';
+      pct.textContent = '0%';
+      head.remove();
+      printOk('Cloud upload complete: ' + file.name);
+      try {
+        const url = await getDownloadURL(task.snapshot.ref);
+        printHTML('   <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a>', '');
+        print('   path: ' + path, 'dim');
+      } catch(e){
+        printErr('No download URL: ' + fbErr(e));
+      }
+      resolve(true);
+    });
+  });
+}
+
+async function uploadFiles(list){
+  const files = Array.from(list || []);
+  if (!files.length) return;
+  for (const f of files) await uploadOne(f);
+  refreshFiles();
+}
+
+/* ------------------------------- input wiring ----------------------------- */
+let history = [];
+let hIndex = -1;
+
+function focusCmd(){ cmdEl.focus(); }
+outEl.addEventListener('click', focusCmd);
+$('promptline').addEventListener('click', focusCmd);
+
+cmdEl.addEventListener('keydown', async (e) => {
+  if (e.key === 'Enter'){
+    const raw = cmdEl.value;
+    cmdEl.value = '';
+    if (raw.trim()){
+      history.push(raw.trim());
+      if (history.length > 200) history.shift();
+    }
+    hIndex = history.length;
+    await exec(raw);
+    cmdEl.focus();
+    return;
+  }
+  if (e.key === 'ArrowUp'){
+    e.preventDefault();
+    if (!history.length) return;
+    hIndex = Math.max(0, hIndex - 1);
+    cmdEl.value = history[hIndex] || '';
+    cmdEl.setSelectionRange(cmdEl.value.length, cmdEl.value.length);
+    return;
+  }
+  if (e.key === 'ArrowDown'){
+    e.preventDefault();
+    if (!history.length) return;
+    hIndex = Math.min(history.length, hIndex + 1);
+    cmdEl.value = history[hIndex] || '';
+    return;
+  }
+  if (e.key === 'l' && (e.ctrlKey || e.metaKey)){
+    e.preventDefault();
+    outEl.innerHTML = '';
+    return;
+  }
+});
+
+/* ------------------------------- drop / picker ---------------------------- */
+const dz = $('dropzone');
+dz.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') $('filepicker').click(); });
+dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('filepicker').click(); } });
+$('filepicker').addEventListener('change', async (e) => {
+  await uploadFiles(e.target.files);
+  e.target.value = '';
+});
+['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave','dragend'].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove('drag')));
+dz.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dz.classList.remove('drag');
+  await uploadFiles(e.dataTransfer.files);
+});
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+/* ------------------------------ panel wiring ------------------------------ */
+$('cfg-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cfg = saveConfigFromForm();
+  if (!cfg) return;
+  renderProjects();
+  await activate(cfg.id);
+  printOk('Connected to ' + cfg.projectId + '.');
+  print('If you see permission errors, paste the security rules from the setup notes.', 'dim');
+});
+$('btn-reset-cfg').addEventListener('click', resetForm);
+$('btn-refresh-files').addEventListener('click', refreshFiles);
+$('btn-srv-refresh').addEventListener('click', loadServerFiles);
+$('btn-srv-up').addEventListener('click', () => { srvPath = parentPath(srvPath); loadServerFiles(); });
+$('btn-theme').addEventListener('click', cycleAccent);
+
+/* ---------------------------------- boot ---------------------------------- */
+(async function boot(){
+  applyAccent(localStorage.getItem(LS_THEME) || 'oxblood');
+  printHTML('<div class="hl">Cloud Console</div>', '');
+  print('Browser terminal for your own server. Owner: Jahidul hasan Jiyad.', 'dim');
+  print('Every command runs on the owner\'s server. Nothing is simulated.', 'dim');
+  print('Type help for commands. Ctrl+L clears the screen. ↑/↓ shows history.', 'dim');
+  print('');
+
+  renderServer();
+  loadServerFiles();
+
+  if (!projects.length){
+    print('No Firebase project is saved yet.', 'warn');
+    print('Open the "Firebase project" panel on the right, or run: config add', 'dim');
+    renderBadges();
+    renderProjects();
+    cmdEl.focus();
+    return;
+  }
+  if (!activeId || !projects.some(p => p.id === activeId)) activeId = projects[0].id;
+  print('Connecting to ' + activeId + ' …', 'dim');
+  await activate(activeId);
+  renderBadges();
+  renderProjects();
+  cmdEl.focus();
+})();
+</script>
+</body>
+</html>
