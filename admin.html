@@ -775,7 +775,7 @@ function userDir(uid) {
   return dir;
 }
 function safeJoin(dir, rel) {
-  const target = path.resolve(dir, String(rel || '.').replace(/^\/+/, ''));
+  const target = path.resolve(dir, String(rel || '.').replace(/^\\/+/, ''));
   if (target !== dir && !target.startsWith(dir + path.sep)) throw new Error('path is outside your folder');
   return target;
 }
