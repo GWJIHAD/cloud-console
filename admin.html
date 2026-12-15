@@ -539,23 +539,49 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
       </div>
       <div class="panel-body">
         <div class="notice" style="margin-bottom:12px">
-          Settings for the k24 Android app. This panel uses the same <b>Server</b> URL and secret you saved in <b>My Server</b>.
-          Railway environment variables win over values saved here. Nothing is shown in the app until the server and Firebase are set.
+          Settings for the k24 Android apps. This panel uses the same <b>Server</b> URL and secret you saved in <b>My Server</b>.
+          Railway environment variables win over values saved here. Nothing is shown in the user app until the server and Firebase are set.
         </div>
         <div class="grid2">
-          <div class="field"><label for="ads-ogads-key">OGAds API key</label><input type="password" id="ads-ogads-key" placeholder="OGAds Offer API key" autocomplete="off" data-needs-admin /></div>
-          <div class="field"><label for="ads-postback-secret">Postback secret</label><input type="password" id="ads-postback-secret" placeholder="at least 16 characters" autocomplete="off" data-needs-admin /></div>
-          <div class="field"><label for="ads-networks">Network list</label><input type="text" id="ads-networks" placeholder="ogads" data-needs-admin /></div>
           <div class="field"><label for="ads-bkash">bKash number</label><input type="text" id="ads-bkash" placeholder="01XXXXXXXXX" data-needs-admin /></div>
         </div>
         <div class="row">
-          <button class="btn primary" id="btn-ads-save" data-needs-admin>Save settings</button>
+          <button class="btn primary" id="btn-ads-save" data-needs-admin>Save bKash settings</button>
           <button class="btn" id="btn-ads-refresh" data-needs-admin>Refresh all</button>
+          <button class="btn" id="btn-ads-claim-owner" data-needs-admin>Set owner admin claim</button>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          <b>Set owner admin claim</b> gives the owner uid <span class="mono">qUZTS31AyqbpGRpiTeAKV7wVLVo1</span> the Firebase custom claim <span class="mono">admin=true</span>.
+          Sign in once with the owner Gmail (user app or admin app) before pressing it. After pressing it, sign out and sign in again in the admin app.
         </div>
         <div class="hint" id="ads-msg" style="margin-top:9px"></div>
         <div class="hint" id="ads-sources" style="margin-top:6px"></div>
-        <div class="field" style="margin-top:12px"><label for="ads-postback-url">Postback URL (paste this in your network)</label><input type="text" id="ads-postback-url" class="mono" readonly /></div>
-        <div class="row"><button class="btn sm" id="btn-ads-copy-postback">Copy postback URL</button></div>
+
+        <hr class="rule" />
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h3 style="margin:0;font-size:14px">Ad networks</h3>
+          <button class="btn primary sm" id="btn-ads-add-network" data-needs-admin>+ Add network</button>
+        </div>
+        <div class="hint" style="margin-bottom:8px">
+          The server reads this list from Firestore (<span class="mono">settings/ads_app</span>) for offers, postbacks and the admin apps.
+          OGAds stays as entry 1. Each network has its own API key, postback secret and postback URL (with a copy button).
+        </div>
+        <div id="ads-networks-list"><div class="empty">Not loaded.</div></div>
+
+        <div id="ads-network-form" class="notice" style="display:none;margin-top:12px">
+          <h3 id="ads-net-form-title" style="margin:0 0 8px;font-size:14px">Add network</h3>
+          <div class="grid2">
+            <div class="field"><label for="ads-net-name">Network name</label><input type="text" id="ads-net-name" placeholder="For example OGAds, CPAlead" autocomplete="off" data-needs-admin /></div>
+            <div class="field"><label for="ads-net-key">API key</label><input type="password" id="ads-net-key" placeholder="API key (required)" autocomplete="off" data-needs-admin /></div>
+            <div class="field"><label for="ads-net-secret">Postback secret</label><input type="password" id="ads-net-secret" placeholder="At least 16 characters" autocomplete="off" data-needs-admin /></div>
+            <div class="field"><label for="ads-net-enabled">Enabled</label><label style="display:flex;align-items:center;gap:8px;font-weight:400;color:var(--ink-2)"><input type="checkbox" id="ads-net-enabled" checked data-needs-admin /> Accept offers and postbacks</label></div>
+          </div>
+          <div class="hint" id="ads-net-form-hint" style="margin:6px 0 10px"></div>
+          <div class="row">
+            <button class="btn primary" id="btn-ads-net-save" data-needs-admin>Save network</button>
+            <button class="btn" id="btn-ads-net-cancel">Cancel</button>
+          </div>
+        </div>
 
         <hr class="rule" />
         <div class="row" style="justify-content:space-between;margin-bottom:6px">
@@ -1538,19 +1564,149 @@ function adsSourceLabel(value){
   if (value === 'default') return 'default';
   return 'not set';
 }
+let adsNetworks = [];
+let adsEditingNetworkId = '';
+function adsMaskSecret(value){
+  const v = String(value || '');
+  if (!v) return '(not set)';
+  if (v.length <= 8) return '••••';
+  return v.slice(0, 4) + '…' + v.slice(-2);
+}
 function renderAdsSettings(d){
   const s = d.settings || {};
   const src = d.sources || {};
-  if (document.activeElement !== $('ads-ogads-key')) $('ads-ogads-key').value = s.ogadsApiKey || '';
-  if (document.activeElement !== $('ads-postback-secret')) $('ads-postback-secret').value = s.postbackSecret || '';
-  if (document.activeElement !== $('ads-networks')) $('ads-networks').value = Array.isArray(s.networks) ? s.networks.join(', ') : '';
   if (document.activeElement !== $('ads-bkash')) $('ads-bkash').value = s.bkashNumber || '';
-  $('ads-postback-url').value = d.postbackUrl || '';
+  adsNetworks = Array.isArray(s.networks) ? s.networks : [];
   $('ads-sources').textContent =
-    'Source: OGAds key — ' + adsSourceLabel(src.ogadsApiKey) +
-    ' · postback secret — ' + adsSourceLabel(src.postbackSecret) +
-    ' · bKash — ' + adsSourceLabel(src.bkashNumber) +
-    ' · networks — ' + adsSourceLabel(src.networks);
+    'Source: bKash — ' + adsSourceLabel(src.bkashNumber) +
+    ' · networks, API keys and postback secrets are stored on the server (settings/ads_app)';
+  renderAdsNetworks();
+}
+function renderAdsNetworks(){
+  const wrap = $('ads-networks-list');
+  if (!adsNetworks.length){
+    wrap.innerHTML = '<div class="empty">No networks yet. Press Add network.</div>';
+    return;
+  }
+  wrap.innerHTML = '';
+  adsNetworks.forEach(n => {
+    const enabled = n.enabled !== false;
+    const el = document.createElement('div');
+    el.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--white,#fff)';
+    el.innerHTML =
+      '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:0">' +
+        '<div><b>' + esc(n.name || n.id) + '</b> <span class="mono small" style="color:var(--ink-3)">/postback/' + esc(n.id) + '</span> ' +
+          '<span class="tag"' + (enabled ? '' : ' style="color:var(--bad)"') + '>' + (enabled ? 'enabled' : 'disabled') + '</span></div>' +
+        '<div class="row" style="margin:0;gap:6px;flex-wrap:wrap">' +
+          '<button class="btn sm" data-net-edit="' + esc(n.id) + '" data-needs-admin>Edit</button>' +
+          '<button class="btn sm" data-net-toggle="' + esc(n.id) + '" data-needs-admin>' + (enabled ? 'Disable' : 'Enable') + '</button>' +
+          '<button class="btn sm danger" data-net-delete="' + esc(n.id) + '" data-needs-admin>Delete</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mono small" style="margin-top:6px;color:var(--ink-2)">API key: ' + esc(adsMaskSecret(n.apiKey)) +
+        ' (' + esc(adsSourceLabel(n.apiKeySource)) + ') · postback secret: ' + esc(adsMaskSecret(n.postbackSecret)) +
+        ' (' + esc(adsSourceLabel(n.postbackSecretSource)) + ')</div>' +
+      '<div class="field" style="margin-top:8px"><label for="ads-url-' + esc(n.id) + '">Postback URL for ' + esc(n.name || n.id) + '</label>' +
+        '<input type="text" id="ads-url-' + esc(n.id) + '" class="mono" readonly value="' + esc(n.postbackUrl || '') + '" /></div>' +
+      '<div class="row" style="margin-top:6px"><button class="btn sm primary" data-net-copy="' + esc(n.id) + '" data-needs-admin>Copy postback URL</button></div>';
+    wrap.appendChild(el);
+  });
+  wrap.querySelectorAll('[data-net-copy]').forEach(b => b.onclick = () => copyAdsPostbackUrl(b.dataset.netCopy));
+  wrap.querySelectorAll('[data-net-edit]').forEach(b => b.onclick = () => openAdsNetworkForm(b.dataset.netEdit));
+  wrap.querySelectorAll('[data-net-toggle]').forEach(b => b.onclick = () => toggleAdsNetwork(b.dataset.netToggle));
+  wrap.querySelectorAll('[data-net-delete]').forEach(b => b.onclick = () => deleteAdsNetwork(b.dataset.netDelete));
+  lockZones();
+}
+function copyAdsPostbackUrl(id){
+  const n = adsNetworks.find(x => x.id === id);
+  const value = n && n.postbackUrl ? n.postbackUrl : '';
+  if (!value) return toast('No postback URL for this network.', 'bad');
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(value)
+      .then(() => toast('Postback URL copied.', 'ok'))
+      .catch(() => toast('Copy blocked by the browser. Select the URL and copy it by hand.', 'bad'));
+  } else {
+    const input = document.getElementById('ads-url-' + id);
+    if (input){ input.focus(); input.select(); }
+    toast('Select the URL field and copy it by hand.', 'bad');
+  }
+}
+function openAdsNetworkForm(id){
+  const n = id ? adsNetworks.find(x => x.id === id) : null;
+  adsEditingNetworkId = n ? n.id : '';
+  $('ads-net-form-title').textContent = n ? 'Edit network: ' + (n.name || n.id) : 'Add network';
+  $('ads-net-name').value = n ? (n.name || '') : '';
+  $('ads-net-key').value = '';
+  $('ads-net-secret').value = '';
+  $('ads-net-key').placeholder = n ? 'Leave blank to keep current API key' : 'API key (required)';
+  $('ads-net-secret').placeholder = n ? 'Leave blank to keep current secret' : 'Postback secret (at least 16 characters)';
+  $('ads-net-enabled').checked = n ? n.enabled !== false : true;
+  $('ads-net-form-hint').textContent = n
+    ? 'The current API key and secret stay unless you type a new value. The existing values are not shown again.'
+    : 'The postback secret must be at least 16 characters. Values are stored on the server only.';
+  $('ads-network-form').style.display = 'block';
+  try { $('ads-network-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e){}
+  try { $('ads-net-name').focus(); } catch(e){}
+}
+function closeAdsNetworkForm(){
+  adsEditingNetworkId = '';
+  $('ads-network-form').style.display = 'none';
+  $('ads-net-name').value = '';
+  $('ads-net-key').value = '';
+  $('ads-net-secret').value = '';
+}
+async function adsApplyMutation(okText, call){
+  try {
+    const d = await call();
+    renderAdsSettings(d);
+    adsSetMsg(okText + '.', true);
+    banner('Ads App', 'ok', okText + '.');
+    toast(okText + '.', 'ok');
+    return true;
+  } catch(e){
+    adsSetMsg('Failed: ' + e.message, false);
+    banner('Ads App', 'bad', e.message);
+    toast('Failed.', 'bad');
+    return false;
+  }
+}
+async function submitAdsNetworkForm(){
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can change networks.');
+  const editing = adsEditingNetworkId !== '';
+  const name = $('ads-net-name').value.trim();
+  const apiKey = $('ads-net-key').value.trim();
+  const secret = $('ads-net-secret').value.trim();
+  const enabled = $('ads-net-enabled').checked;
+  if (name.length < 2) return adsSetMsg('Network name must be 2 to 40 characters.', false);
+  if (!editing && apiKey.length < 4) return adsSetMsg('API key is required.', false);
+  if (apiKey && apiKey.length < 4) return adsSetMsg('API key must be at least 4 characters.', false);
+  if (!editing && secret.length < 16) return adsSetMsg('Postback secret must be at least 16 characters.', false);
+  if (secret && secret.length < 16) return adsSetMsg('Postback secret must be at least 16 characters.', false);
+  const body = { name: name, enabled: enabled };
+  if (apiKey) body.apiKey = apiKey;
+  if (secret) body.postbackSecret = secret;
+  const btn = $('btn-ads-net-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const path = editing ? '/networks/' + encodeURIComponent(adsEditingNetworkId) : '/networks';
+    const ok = await adsApplyMutation(editing ? 'Network updated' : 'Network added', () => adsCall('POST', path, body));
+    if (ok) closeAdsNetworkForm();
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Save network';
+  }
+}
+async function toggleAdsNetwork(id){
+  const n = adsNetworks.find(x => x.id === id);
+  if (!n) return;
+  const target = !(n.enabled !== false);
+  if (!target && !confirm('Disable "' + (n.name || id) + '"?\n\nOffers and postbacks for this network will be rejected until you enable it again.')) return;
+  await adsApplyMutation(target ? 'Network enabled' : 'Network disabled', () => adsCall('POST', '/networks/' + encodeURIComponent(id), { enabled: target }));
+}
+async function deleteAdsNetwork(id){
+  const n = adsNetworks.find(x => x.id === id);
+  if (!n) return;
+  if (!confirm('Delete "' + (n.name || id) + '"?\n\nIts postback URL will stop working. At least one network must stay.')) return;
+  await adsApplyMutation('Network deleted', () => adsCall('POST', '/networks/' + encodeURIComponent(id) + '/delete', {}));
 }
 async function loadAdsSettings(){
   if (!isAdmin()) return;
@@ -1579,6 +1735,7 @@ async function loadAdsUsers(){
       const tr = document.createElement('tr');
       const fp = u.fingerprint || {};
       const flags = [];
+      if (u.earningBlocked) flags.push('EARNING BLOCKED: ' + (u.earningBlockedReason || 'device risk'));
       if (u.bannedUntil) flags.push('VPN blocked until ' + u.bannedUntil.slice(0, 16).replace('T', ' '));
       if (u.holdUntil) flags.push('IP hold until ' + u.holdUntil.slice(0, 16).replace('T', ' '));
       tr.innerHTML =
@@ -1626,7 +1783,7 @@ async function loadAdsPayouts(){
   }
 }
 async function resetAdsDevice(uid, email){
-  if (!confirm('Reset the device lock for ' + (email || uid) + '?\n\nThat phone can then bind a different Google account, and this account can bind a different phone.')) return;
+  if (!confirm('Reset the device lock and earning block for ' + (email || uid) + '?\n\nThat phone can then bind a different Google account, and this account can bind a different phone. Earning-block flags (root / emulator / Play Integrity) are cleared too.')) return;
   try {
     const d = await adsCall('POST', '/users/' + encodeURIComponent(uid) + '/reset-device', {});
     banner('Device lock reset', 'ok', (email || uid) + ' · ' + (d.lockRemoved ? 'lock removed' : 'no lock found'));
@@ -1671,14 +1828,7 @@ $('btn-ads-save').addEventListener('click', async () => {
   const btn = $('btn-ads-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    const networks = $('ads-networks').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-    const body = {
-      ogadsApiKey: $('ads-ogads-key').value.trim(),
-      postbackSecret: $('ads-postback-secret').value.trim(),
-      networks: networks,
-      bkashNumber: $('ads-bkash').value.trim()
-    };
-    const d = await adsCall('POST', '/settings', body);
+    const d = await adsCall('POST', '/settings', { bkashNumber: $('ads-bkash').value.trim() });
     renderAdsSettings(d);
     adsSetMsg('Saved to the server. ' + (d.note || ''), true);
     banner('Ads App settings saved', 'ok', d.note || '');
@@ -1688,17 +1838,29 @@ $('btn-ads-save').addEventListener('click', async () => {
     banner('Ads App settings not saved', 'bad', e.message);
     toast('Save failed.', 'bad');
   } finally {
-    btn.disabled = !isAdmin(); btn.textContent = 'Save settings';
+    btn.disabled = !isAdmin(); btn.textContent = 'Save bKash settings';
   }
 });
-$('btn-ads-copy-postback').addEventListener('click', async () => {
-  const value = $('ads-postback-url').value;
-  if (!value) return toast('No postback URL loaded yet.', 'bad');
+$('btn-ads-add-network').addEventListener('click', () => openAdsNetworkForm(''));
+$('btn-ads-net-cancel').addEventListener('click', closeAdsNetworkForm);
+$('btn-ads-net-save').addEventListener('click', submitAdsNetworkForm);
+$('btn-ads-claim-owner').addEventListener('click', async () => {
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can set the owner claim.');
+  if (!confirm('Set admin=true custom claim for the owner uid qUZTS31AyqbpGRpiTeAKV7wVLVo1?\n\nThe owner must have signed in with Google at least once. After this, sign out and sign in again in the admin app.')) return;
+  const btn = $('btn-ads-claim-owner');
+  btn.disabled = true; btn.textContent = 'Setting…';
   try {
-    await navigator.clipboard.writeText(value);
-    toast('Postback URL copied.', 'ok');
+    const d = await adsCall('POST', '/claim-owner', {});
+    const msg = d.message || 'Owner admin claim set. Sign out and sign in again in the admin app.';
+    adsSetMsg((d.email ? d.email + ' — ' : '') + msg, true);
+    banner('Owner admin claim set', 'ok', msg);
+    toast('Owner admin claim set.', 'ok');
   } catch(e){
-    toast('Copy blocked by the browser. Select the URL and copy it by hand.', 'bad');
+    adsSetMsg('Claim failed: ' + e.message, false);
+    banner('Owner admin claim failed', 'bad', e.message);
+    toast('Claim failed.', 'bad');
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Set owner admin claim';
   }
 });
 
