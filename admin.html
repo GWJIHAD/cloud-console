@@ -311,6 +311,7 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
     <button class="tab" role="tab" data-tab="users" aria-selected="false">Users <span class="n" id="tab-n-users"></span></button>
     <button class="tab" role="tab" data-tab="files" aria-selected="false">Files <span class="n" id="tab-n-files"></span></button>
     <button class="tab" role="tab" data-tab="telegram" aria-selected="false">Telegram</button>
+    <button class="tab" role="tab" data-tab="ads" aria-selected="false">Ads App</button>
   </nav>
   <!-- ================================ account ================================ -->
   <section class="panel" id="acct-panel">
@@ -525,6 +526,61 @@ footer .wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
           <button class="btn primary" id="btn-tg-save" data-needs-admin>Save settings</button>
         </div>
         <div class="hint" id="tg-msg" style="margin-top:9px"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================ ads app ================================= -->
+  <div class="tabpanel" id="tab-ads" role="tabpanel">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Ads App</h2>
+        <span class="sub" id="ads-state">not loaded</span>
+      </div>
+      <div class="panel-body">
+        <div class="notice" style="margin-bottom:12px">
+          Settings for the k24 Android app. This panel uses the same <b>Server</b> URL and secret you saved in <b>My Server</b>.
+          Railway environment variables win over values saved here. Nothing is shown in the app until the server and Firebase are set.
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="ads-ogads-key">OGAds API key</label><input type="password" id="ads-ogads-key" placeholder="OGAds Offer API key" autocomplete="off" data-needs-admin /></div>
+          <div class="field"><label for="ads-postback-secret">Postback secret</label><input type="password" id="ads-postback-secret" placeholder="at least 16 characters" autocomplete="off" data-needs-admin /></div>
+          <div class="field"><label for="ads-networks">Network list</label><input type="text" id="ads-networks" placeholder="ogads" data-needs-admin /></div>
+          <div class="field"><label for="ads-bkash">bKash number</label><input type="text" id="ads-bkash" placeholder="01XXXXXXXXX" data-needs-admin /></div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btn-ads-save" data-needs-admin>Save settings</button>
+          <button class="btn" id="btn-ads-refresh" data-needs-admin>Refresh all</button>
+        </div>
+        <div class="hint" id="ads-msg" style="margin-top:9px"></div>
+        <div class="hint" id="ads-sources" style="margin-top:6px"></div>
+        <div class="field" style="margin-top:12px"><label for="ads-postback-url">Postback URL (paste this in your network)</label><input type="text" id="ads-postback-url" class="mono" readonly /></div>
+        <div class="row"><button class="btn sm" id="btn-ads-copy-postback">Copy postback URL</button></div>
+
+        <hr class="rule" />
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <h3 style="margin:0;font-size:14px">Users</h3>
+          <button class="btn sm" id="btn-ads-users" data-needs-admin>Refresh users</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Email</th><th>Points</th><th>Device</th><th>Last seen</th><th></th></tr></thead>
+            <tbody id="ads-users-body"><tr><td colspan="5" class="empty">Not loaded.</td></tr></tbody>
+          </table>
+        </div>
+
+        <hr class="rule" />
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <h3 style="margin:0;font-size:14px">Pending payouts</h3>
+          <button class="btn sm" id="btn-ads-payouts" data-needs-admin>Refresh payouts</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Email</th><th>bKash</th><th>Taka</th><th>Requested</th><th></th></tr></thead>
+            <tbody id="ads-payouts-body"><tr><td colspan="5" class="empty">Not loaded.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="hint" id="ads-payouts-msg" style="margin-top:9px"></div>
       </div>
     </section>
   </div>
@@ -1440,6 +1496,212 @@ $('btn-tg-save').addEventListener('click', async () => {
   }
 });
 
+/* --------------------------------- ads app -------------------------------- */
+/* The k24 Android app panel. It calls the server's /admin/ads/* routes with the
+   same URL and secret that My Server stores in settings/server. */
+function adsBase(){
+  const s = serverDoc || {};
+  const url = String(s.url || '').trim().replace(/\/+$/, '');
+  const secret = String(s.secret || '').trim();
+  if (!url || !secret) throw new Error('Save the server URL and secret in My Server first.');
+  return { url: url, secret: secret };
+}
+async function adsCall(method, path, body){
+  const base = adsBase();
+  let res;
+  try {
+    res = await fetch(base.url + '/admin/ads' + path, {
+      method: method,
+      headers: { 'X-Console-Secret': base.secret, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  } catch(e){
+    throw new Error('Cannot reach ' + base.url + '. Check the server URL in My Server.');
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : {}; } catch(e){ data = null; }
+  if (!res.ok || !data || data.ok === false){
+    const msg = data ? (data.error || data.message || ('HTTP ' + res.status)) : (text.slice(0, 160) || ('HTTP ' + res.status));
+    throw new Error(msg + (data && data.detail ? ' — ' + data.detail : ''));
+  }
+  return data;
+}
+function adsSetMsg(text, ok){
+  const el = $('ads-msg');
+  el.textContent = text || '';
+  el.style.color = ok ? 'var(--ok)' : 'var(--bad)';
+}
+function adsSourceLabel(value){
+  if (value === 'env') return 'Railway env (wins)';
+  if (value === 'firestore') return 'saved here';
+  if (value === 'default') return 'default';
+  return 'not set';
+}
+function renderAdsSettings(d){
+  const s = d.settings || {};
+  const src = d.sources || {};
+  if (document.activeElement !== $('ads-ogads-key')) $('ads-ogads-key').value = s.ogadsApiKey || '';
+  if (document.activeElement !== $('ads-postback-secret')) $('ads-postback-secret').value = s.postbackSecret || '';
+  if (document.activeElement !== $('ads-networks')) $('ads-networks').value = Array.isArray(s.networks) ? s.networks.join(', ') : '';
+  if (document.activeElement !== $('ads-bkash')) $('ads-bkash').value = s.bkashNumber || '';
+  $('ads-postback-url').value = d.postbackUrl || '';
+  $('ads-sources').textContent =
+    'Source: OGAds key — ' + adsSourceLabel(src.ogadsApiKey) +
+    ' · postback secret — ' + adsSourceLabel(src.postbackSecret) +
+    ' · bKash — ' + adsSourceLabel(src.bkashNumber) +
+    ' · networks — ' + adsSourceLabel(src.networks);
+}
+async function loadAdsSettings(){
+  if (!isAdmin()) return;
+  $('ads-state').textContent = 'loading…';
+  try {
+    renderAdsSettings(await adsCall('GET', '/settings'));
+    $('ads-state').textContent = 'connected';
+    adsSetMsg('Settings loaded from the server.', true);
+  } catch(e){
+    $('ads-state').textContent = 'error';
+    adsSetMsg(e.message, false);
+  }
+}
+async function loadAdsUsers(){
+  if (!isAdmin()) return;
+  const body = $('ads-users-body');
+  try {
+    const d = await adsCall('GET', '/users');
+    const users = Array.isArray(d.users) ? d.users : [];
+    if (!users.length){
+      body.innerHTML = '<tr><td colspan="5" class="empty">No users yet. They appear after the first sign-in in the app.</td></tr>';
+      return;
+    }
+    body.innerHTML = '';
+    users.forEach(u => {
+      const tr = document.createElement('tr');
+      const fp = u.fingerprint || {};
+      const flags = [];
+      if (u.bannedUntil) flags.push('VPN blocked until ' + u.bannedUntil.slice(0, 16).replace('T', ' '));
+      if (u.holdUntil) flags.push('IP hold until ' + u.holdUntil.slice(0, 16).replace('T', ' '));
+      tr.innerHTML =
+        '<td>' + esc(u.email || '(no email)') + '<div class="mono small" style="color:var(--ink-3)">' + esc(u.uid) + '</div>' +
+          (flags.length ? '<div class="mono small" style="color:var(--warn)">' + esc(flags.join(' · ')) + '</div>' : '') + '</td>' +
+        '<td class="num">' + esc(String(u.points)) + '<div class="mono small" style="color:var(--ink-3)">৳' + esc(Number(u.taka || 0).toFixed(2)) + '</div></td>' +
+        '<td class="mono small">' + (u.deviceId ? esc(u.deviceId.slice(0, 10)) + '…<div style="color:var(--ink-3)">' + esc(fp.model || '') + '</div>' : '<span class="tag">not bound</span>') + '</td>' +
+        '<td class="num">' + esc(when(u.lastSeen)) + '</td>' +
+        '<td class="acts">' + (u.deviceId ? '<button class="btn sm danger" data-reset="' + esc(u.uid) + '" data-email="' + esc(u.email || '') + '" data-needs-admin>Reset device lock</button>' : '') + '</td>';
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => resetAdsDevice(b.dataset.reset, b.dataset.email));
+    lockZones();
+  } catch(e){
+    body.innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>';
+  }
+}
+async function loadAdsPayouts(){
+  if (!isAdmin()) return;
+  const body = $('ads-payouts-body');
+  try {
+    const d = await adsCall('GET', '/payouts?status=requested');
+    const rows = Array.isArray(d.payouts) ? d.payouts : [];
+    $('ads-payouts-msg').textContent = rows.length ? rows.length + ' pending payout' + (rows.length === 1 ? '' : 's') + '.' : 'No pending payouts.';
+    $('ads-payouts-msg').style.color = 'var(--ink-3)';
+    if (!rows.length){
+      body.innerHTML = '<tr><td colspan="5" class="empty">No pending payouts.</td></tr>';
+      return;
+    }
+    body.innerHTML = '';
+    rows.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + esc(p.email || '(no email)') + '<div class="mono small" style="color:var(--ink-3)">' + esc(p.uid) + '</div></td>' +
+        '<td class="mono">' + esc(p.bkashNumber) + '</td>' +
+        '<td class="num">৳' + esc(Number(p.taka || 0).toFixed(2)) + '</td>' +
+        '<td class="num">' + esc(when(p.requestedAt)) + '</td>' +
+        '<td class="acts"><button class="btn sm primary" data-paid="' + esc(p.id) + '" data-taka="' + esc(String(p.taka || 0)) + '" data-email="' + esc(p.email || '') + '" data-needs-admin>Paid</button></td>';
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => markAdsPayoutPaid(b.dataset.paid, b.dataset.taka, b.dataset.email));
+    lockZones();
+  } catch(e){
+    body.innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>';
+  }
+}
+async function resetAdsDevice(uid, email){
+  if (!confirm('Reset the device lock for ' + (email || uid) + '?\n\nThat phone can then bind a different Google account, and this account can bind a different phone.')) return;
+  try {
+    const d = await adsCall('POST', '/users/' + encodeURIComponent(uid) + '/reset-device', {});
+    banner('Device lock reset', 'ok', (email || uid) + ' · ' + (d.lockRemoved ? 'lock removed' : 'no lock found'));
+    toast('Device lock reset.', 'ok');
+    loadAdsUsers();
+  } catch(e){
+    banner('Device lock reset failed', 'bad', e.message);
+    toast('Reset failed.', 'bad');
+  }
+}
+async function markAdsPayoutPaid(id, taka, email){
+  if (!confirm('Mark ' + taka + ' taka as PAID for ' + (email || 'this user') + '?\n\nSend the bKash money first, then confirm.')) return;
+  try {
+    const d = await adsCall('POST', '/payouts/' + encodeURIComponent(id) + '/status', { status: 'paid' });
+    banner('Payout marked paid', 'ok', (email || 'user') + ' · ' + taka + ' taka' + (d.alreadyPaid ? ' (already paid)' : ''));
+    toast('Payout marked paid.', 'ok');
+    loadAdsPayouts();
+    loadAdsUsers();
+  } catch(e){
+    banner('Payout update failed', 'bad', e.message);
+    toast('Payout update failed.', 'bad');
+  }
+}
+async function adsOnOpen(){
+  if (!isAdmin()){
+    $('ads-state').textContent = 'locked';
+    adsSetMsg('Sign in as admin first.', false);
+    return;
+  }
+  try { adsBase(); } catch(e){
+    $('ads-state').textContent = 'no server';
+    adsSetMsg(e.message, false);
+    return;
+  }
+  await Promise.all([loadAdsSettings(), loadAdsUsers(), loadAdsPayouts()]);
+}
+$('btn-ads-refresh').addEventListener('click', adsOnOpen);
+$('btn-ads-users').addEventListener('click', loadAdsUsers);
+$('btn-ads-payouts').addEventListener('click', loadAdsPayouts);
+$('btn-ads-save').addEventListener('click', async () => {
+  if (!isAdmin()) return banner('Not saved', 'bad', 'Only the admin can save Ads App settings.');
+  const btn = $('btn-ads-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const networks = $('ads-networks').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const body = {
+      ogadsApiKey: $('ads-ogads-key').value.trim(),
+      postbackSecret: $('ads-postback-secret').value.trim(),
+      networks: networks,
+      bkashNumber: $('ads-bkash').value.trim()
+    };
+    const d = await adsCall('POST', '/settings', body);
+    renderAdsSettings(d);
+    adsSetMsg('Saved to the server. ' + (d.note || ''), true);
+    banner('Ads App settings saved', 'ok', d.note || '');
+    toast('Ads App settings saved.', 'ok');
+  } catch(e){
+    adsSetMsg('Save failed: ' + e.message, false);
+    banner('Ads App settings not saved', 'bad', e.message);
+    toast('Save failed.', 'bad');
+  } finally {
+    btn.disabled = !isAdmin(); btn.textContent = 'Save settings';
+  }
+});
+$('btn-ads-copy-postback').addEventListener('click', async () => {
+  const value = $('ads-postback-url').value;
+  if (!value) return toast('No postback URL loaded yet.', 'bad');
+  try {
+    await navigator.clipboard.writeText(value);
+    toast('Postback URL copied.', 'ok');
+  } catch(e){
+    toast('Copy blocked by the browser. Select the URL and copy it by hand.', 'bad');
+  }
+});
+
 /* --------------------------------- overview -------------------------------- */
 async function renderOverview(){
   const box = $('ov-detail');
@@ -1473,7 +1735,7 @@ async function renderOverview(){
 /* ----------------------------------- tabs ---------------------------------- */
 /* A tab opens its panel as a sheet above the blurred page. */
 function showTab(name, save){
-  const keys = ['overview','server','access','firebase','users','files','telegram'];
+  const keys = ['overview','server','access','firebase','users','files','telegram','ads'];
   if (!keys.includes(name)) name = 'overview';
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('open', p.id === 'tab-' + name));
@@ -1488,6 +1750,7 @@ function showTab(name, save){
     if (close) try { close.focus({ preventScroll:true }); } catch(e){}
   }
   if (name === 'overview') renderOverview();
+  if (name === 'ads') adsOnOpen();
 }
 function closeSheet(focusTab){
   document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('open'));
